@@ -204,26 +204,76 @@ boot(() => {
   assert.ok($('calib').disabled);
 });
 
-boot(async () => {
-  let calls = 0, closed = 0, stopped = 0, frames = 0;
-  let failure = 'NotAllowedError', signal = 0.001;
+const pendingDemo = boot(async () => {
+  let grant,
+    stopped = false;
+  Object.defineProperty(navigator, 'mediaDevices', {
+    value: {
+      getUserMedia: () =>
+        new Promise((resolve) => {
+          grant = resolve;
+        }),
+    },
+  });
+  window.AudioContext = class {
+    async resume() {}
+    async close() {}
+  };
+  const pending = $('go').onclick();
+  $('demo').click();
+  grant({
+    getTracks: () => [
+      {
+        stop() {
+          stopped = true;
+        },
+      },
+    ],
+  });
+  await pending;
+  assert.ok(demo && started && stopped);
+  assert.equal(analyser, null);
+  assert.equal(context, null);
+});
+const audioChecks = boot(async () => {
+  let calls = 0,
+    closed = 0,
+    stopped = 0,
+    frames = 0;
+  let failure = 'NotAllowedError',
+    signal = 0.001;
   const devices = new EventTarget();
   devices.getUserMedia = async () => {
     calls++;
     if (failure) throw new DOMException('test', failure);
     const input = {
-      muted: false, readyState: 'live',
-      stop() { stopped++; },
+      muted: false,
+      readyState: 'live',
+      stop() {
+        stopped++;
+      },
     };
-    return {getTracks: () => [input], getAudioTracks: () => [input]};
+    return { getTracks: () => [input], getAudioTracks: () => [input] };
   };
-  Object.defineProperty(navigator, 'mediaDevices', {value: devices});
+  Object.defineProperty(navigator, 'mediaDevices', { value: devices });
   window.AudioContext = class {
     state = 'running';
-    async resume() { this.state = 'running'; }
-    async close() { closed++; }
-    createMediaStreamSource() { return {connect() {}}; }
-    createAnalyser() { return {getFloatTimeDomainData(data) {data.fill(signal);}}; }
+    async resume() {
+      this.state = 'running';
+    }
+    async close() {
+      closed++;
+    }
+    createMediaStreamSource() {
+      return { connect() {} };
+    }
+    createAnalyser() {
+      return {
+        getFloatTimeDomainData(data) {
+          data.fill(signal);
+        },
+      };
+    }
   };
   window.requestAnimationFrame = () => frames++;
   await $('go').onclick();
@@ -235,7 +285,10 @@ boot(async () => {
   assert.equal(calls, 2);
   assert.equal(frames, 1);
   assert.ok(started && !offline);
-  const tick = () => { window.clock += 100; loop(lastT + 100); };
+  const tick = () => {
+    window.clock += 100;
+    loop(lastT + 100);
+  };
   $('timerBtn').click();
   $('calib').click();
   tick();
@@ -249,16 +302,16 @@ boot(async () => {
   track.muted = false;
   track.onunmute();
   $('calib').click();
-  for(let i=0;i<30;i++) tick();
+  for (let i = 0; i < 30; i++) tick();
   assert.equal(threshEl.value, '-50');
   assert.equal(room.settings.thresh, '-50');
   signal = 0.9;
   $('calib').click();
-  for(let i=0;i<30;i++) tick();
+  for (let i = 0; i < 30; i++) tick();
   assert.equal(notice, 'invalid');
   assert.equal(room.settings.thresh, '-50');
   signal = 0;
-  for(let i=0;i<12;i++) tick();
+  for (let i = 0; i < 12; i++) tick();
   assert.ok(offline);
   assert.equal(room.session.time, 0);
   signal = 0.001;
@@ -268,11 +321,16 @@ boot(async () => {
   context.state = 'suspended';
   context.onstatechange();
   assert.ok(offline);
+  assert.equal(context.state, 'running');
+  context.state = 'interrupted';
   document.dispatchEvent(new Event('visibilitychange'));
   tick();
   assert.ok(!offline);
   let retry;
-  window.setTimeout = (fn, delay) => { retry = {fn, delay}; return 42; };
+  window.setTimeout = (fn, delay) => {
+    retry = { fn, delay };
+    return 42;
+  };
   failure = 'NotFoundError';
   track.readyState = 'ended';
   track.onended();
@@ -293,9 +351,12 @@ boot(async () => {
   track.readyState = 'ended';
   track.onended();
   await retry.fn();
-  assert.equal(retryHandle,null);
-  assert.equal(micError,'denied');
+  assert.equal(retryHandle, null);
+  assert.equal(micError, 'denied');
   failure = '';
   await $('drawerRetry').onclick();
   assert.ok(!offline);
-}).then(() => console.log('Classroom and audio checks passed'));
+});
+Promise.all([pendingDemo, audioChecks]).then(() =>
+  console.log('Classroom and audio checks passed'),
+);

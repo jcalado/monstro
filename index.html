@@ -596,7 +596,9 @@ function releaseMic(){
 }
 function scheduleRetry(){
   if(!started||demo||connecting||retryHandle||micError==='denied'||attempt>=5) return;
-  retryHandle=setTimeout(()=>connectMic(),1000*2**attempt++);
+  const delay=1000*2**attempt;
+  attempt++;
+  retryHandle=setTimeout(()=>connectMic(),delay);
 }
 function cancelCalibration(){
   if(!calibration) return;
@@ -619,7 +621,7 @@ async function connectMic(manual=false){
   clearTimeout(retryHandle);retryHandle=null;
   if(manual) attempt=0;
   connecting=true;micError='';zeros=0;
-  $('go').disabled=$('demo').disabled=true;
+  $('go').disabled=true;
   $('err').textContent=tr('connecting');
   checkMic();updateControls();
   releaseMic();
@@ -628,7 +630,10 @@ async function connectMic(manual=false){
     context=new (window.AudioContext||window.webkitAudioContext)();
     // Request playback during the user gesture. A suspended context must not block retry.
     context.resume().catch(()=>{});
-    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const input=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    // Permission may arrive after the teacher chose demo mode.
+    if(demo){input.getTracks().forEach(t=>t.stop());return;}
+    stream=input;
     track=stream.getAudioTracks()[0];
     if(!track||track.readyState==='ended') throw new Error('No live track');
     analyser=context.createAnalyser();
@@ -636,7 +641,10 @@ async function connectMic(manual=false){
     buf=new Float32Array(analyser.fftSize);
     context.createMediaStreamSource(stream).connect(analyser);
     track.onmute=track.onunmute=track.onended=checkMic;
-    context.onstatechange=checkMic;
+    context.onstatechange=()=>{
+      checkMic();
+      if(!document.hidden) resumeAudio();
+    };
     smoothDb=db=-100;
     if(!started) begin();
   }catch(error){
@@ -645,7 +653,7 @@ async function connectMic(manual=false){
   }finally{
     connecting=false;
     $('err').textContent=micError?tr(micError):'';
-    $('go').disabled=$('demo').disabled=false;
+    $('go').disabled=false;
     checkMic();updateControls();
   }
 }
@@ -683,7 +691,7 @@ function readDb(dt){
 }
 
 $('demo').onclick=()=>{
-  demo=true;
+  demo=true;releaseMic();
   room=createRoom(tr('base'));
   room.settings={...rooms[current].settings};
   rooms=[room];current=0;
@@ -848,11 +856,12 @@ function loop(now){
   const gap=(now-lastT)/1000;lastT=now;
   const elapsed=timerElapsed();
   // Never extrapolate one microphone sample over a suspended tab or a long stall.
-  const dt=gap>.25||document.hidden?0:clamp(gap,0,.1);
-  if(gap>.25){cancelCalibration();loudFor=0;}
+  const stalled=gap>.25||elapsed>.25;
+  const dt=stalled||document.hidden?0:clamp(gap,0,.1);
+  if(stalled){cancelCalibration();loudFor=0;}
   checkMic();
   let level=-90;
-  if(!offline||zeros>=1){
+  if(!offline||(zeros>=1 && analyser && !track.muted && context.state==='running')){
     try{level=readDb(dt);}
     catch{releaseMic();micError='noMic';}
     checkMic();
