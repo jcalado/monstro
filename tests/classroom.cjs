@@ -9,8 +9,11 @@ function boot(test, saved) {
   const dom = new JSDOM(html, {
     url: 'https://test.local',
     runScripts: 'outside-only',
+    pretendToBeVisual: true,
   });
   const w = dom.window;
+  w.clock = 10000;
+  w.Date.now = () => w.clock;
   w.HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -26,16 +29,21 @@ function boot(test, saved) {
   w.localStorage.setItem('qm_stars', '7');
   w.localStorage.setItem('qm_settings', '{"mname":"Jo","thresh":"-40"}');
   if (saved) w.localStorage.setItem('qm_classes_v1', saved);
+  let result;
   try {
-    return w.eval(
+    result = w.eval(
       w.document.querySelector('script').textContent +
         '\n(' +
         test.toString() +
         ')()',
     );
-  } finally {
+  } catch (error) {
     w.close();
+    throw error;
   }
+  if (result?.then) return result.finally(() => w.close());
+  w.close();
+  return result;
 }
 const saved = boot(() => {
   const click = (id) => $(id).click(),
@@ -59,9 +67,11 @@ const saved = boot(() => {
   input('starEvery', '60');
   click('drawerTimer');
   click('drawerPause');
+  window.clock += 100;
   loop(lastT + 100);
   assert.equal(timerT, 0);
   click('drawerPause');
+  window.clock += 100;
   loop(lastT + 100);
   assert.ok(timerT > 0.09);
   db = -10;

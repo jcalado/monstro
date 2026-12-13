@@ -340,6 +340,7 @@
 <div id="panel" inert>
   <div id="meter" role="meter" aria-label="dB" aria-valuemin="-80" aria-valuemax="-5"><div id="meterFill"></div><div id="meterMark"></div></div>
   <button id="simulate" hidden data-t="simulate" aria-pressed="false"></button>
+  <button id="retry" hidden data-t="retry"></button>
   <button id="pause"></button>
   <button id="timerBtn"></button>
   <button id="fsBtn">⛶ <span data-t="full"></span></button>
@@ -374,6 +375,8 @@
       <option value="group" data-t="group"></option><option value="custom" data-t="custom"></option></select></label>
     <label><span data-t="tol"></span><input type="range" id="thresh" min="-70" max="-15" step="1" value="-42"></label>
     <p id="level"></p>
+    <p id="audioNotice" role="status"></p>
+    <button id="drawerRetry" hidden data-t="retry"></button>
     <button id="calib" data-t="calib"></button>
     <div class="pair">
       <label><span data-t="grace"></span><select id="grace"><option value="0.3">0.3 s</option><option selected value="0.6">0.6 s</option><option value="1">1 s</option></select></label>
@@ -439,6 +442,10 @@ const T = {
 Object.assign(T.en,{
   simulate:'Hold for noise',temporary:'Demo classes and results disappear when you reload.',
   lock:'Lock controls with a PIN',pin:'Choose a four-digit PIN. Reloading clears the lock.',unlock:'Enter your PIN to unlock',wrong:'Incorrect PIN',
+  retry:'Retry mic',connecting:'Connecting to microphone…',denied:'Microphone blocked. Allow access in browser settings and retry.',
+  missing:'No microphone found. Connect a microphone and retry.',busy:'Cannot open the microphone. Check whether another app is using it.',
+  silent:'No audio signal · Scoring paused',cancelled:'Calibration interrupted. Previous tolerance kept.',
+  invalid:'Signal too quiet or too loud. Check your mic and calibrate again.',calibrated:'Calibration complete.',
   switchTimer:'Switching classes stops the current timer. Continue?',lost:'Microphone unavailable · Scoring paused',
   more:'⚙ Settings',settings:'Teacher settings',close:'Done',room:'Classroom',choose:'Active class',
   newClass:'New class',add:'Add',rename:'Rename current class',duplicate:'Enter a unique class name.',
@@ -455,6 +462,10 @@ Object.assign(T.en,{
 Object.assign(T.pt,{
   simulate:'Premir para ruído',temporary:'As turmas e os resultados da demonstração desaparecem ao recarregar.',
   lock:'Bloquear controlos com PIN',pin:'Escolha um PIN de quatro dígitos. Recarregar remove o bloqueio.',unlock:'Introduza o PIN para desbloquear',wrong:'PIN incorreto',
+  retry:'Ligar microfone',connecting:'A ligar ao microfone…',denied:'Microfone bloqueado. Permita o acesso nas definições do navegador e tente novamente.',
+  missing:'Microfone não encontrado. Ligue um microfone e tente novamente.',busy:'Não foi possível abrir o microfone. Verifique se outra aplicação o está a usar.',
+  silent:'Sem sinal de áudio · Pontuação em pausa',cancelled:'Calibração interrompida. A tolerância anterior foi mantida.',
+  invalid:'Sinal demasiado baixo ou alto. Verifique o microfone e volte a calibrar.',calibrated:'Calibração concluída.',
   switchTimer:'Mudar de turma para o temporizador. Continuar?',lost:'Microfone indisponível · Pontuação em pausa',
   more:'⚙ Opções',settings:'Painel do professor',close:'Fechar',room:'Turma',choose:'Turma ativa',
   newClass:'Nova turma',add:'Adicionar',rename:'Renomear turma atual',duplicate:'Escolha um nome único para a turma.',
@@ -479,7 +490,7 @@ function applyLang(){
   document.getElementById('mname').placeholder=T[lang].namePh; document.getElementById('reward').placeholder=T[lang].rewardPh;
   $('startLang').textContent=lang==='pt'?'English':'Português';
   document.title=tr('title');
-  if($('err').textContent) $('err').textContent=tr('noMic');
+  $('err').textContent=micError?tr(micError):'';
   updateControls();
 }
 document.getElementById('lang').onclick = ()=>{ lang = lang==='pt'?'en':'pt'; try{localStorage.setItem('qm_lang',lang)}catch(e){} applyLang(); };
@@ -574,23 +585,93 @@ $('close').onclick=()=>$('drawer').close();
 
 /* ---------- Audio ---------- */
 let analyser=null, buf=null, db=-100, smoothDb=-100, spaceNoise=false;
-let track,context;
-async function startMic(){
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+let track,context,stream,connecting=false,micError='',notice='';
+let retryHandle,attempt=0,zeros=0;
+function releaseMic(){
+  if(track) track.onmute=track.onunmute=track.onended=null;
+  if(context) context.onstatechange=null;
+  stream?.getTracks().forEach(t=>t.stop());
+  context?.close().catch(()=>{});
+  track=context=stream=analyser=buf=null;
+}
+function scheduleRetry(){
+  if(!started||demo||connecting||retryHandle||micError==='denied'||attempt>=5) return;
+  retryHandle=setTimeout(()=>connectMic(),1000*2**attempt++);
+}
+function cancelCalibration(){
+  if(!calibration) return;
+  calibration=null;notice='cancelled';updateControls();
+}
+function checkMic(){
+  if(demo||!started) return;
+  const ended=!track||track.readyState==='ended'||context?.state==='closed';
+  const unavailable=!!(connecting||ended||track.muted||context.state!=='running'||zeros>=1);
+  if(unavailable!==offline){
+    offline=unavailable;loudFor=0;smoothDb=-100;
+    if(offline) cancelCalibration();
+    updateControls();
+  }
+  if(ended) scheduleRetry();
+  else if(!offline){attempt=0;micError='';}
+}
+async function connectMic(manual=false){
+  if(connecting||demo) return;
+  clearTimeout(retryHandle);retryHandle=null;
+  if(manual) attempt=0;
+  connecting=true;micError='';zeros=0;
+  $('go').disabled=$('demo').disabled=true;
+  $('err').textContent=tr('connecting');
+  checkMic();updateControls();
+  releaseMic();
   try{
+    if(!navigator.mediaDevices?.getUserMedia) throw new Error('No media devices');
     context=new (window.AudioContext||window.webkitAudioContext)();
-    await context.resume();
+    // Request playback during the user gesture. A suspended context must not block retry.
+    context.resume().catch(()=>{});
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     track=stream.getAudioTracks()[0];
+    if(!track||track.readyState==='ended') throw new Error('No live track');
     analyser=context.createAnalyser();
     analyser.fftSize=2048;
     buf=new Float32Array(analyser.fftSize);
     context.createMediaStreamSource(stream).connect(analyser);
-  }catch(error){stream.getTracks().forEach(t=>t.stop());context?.close();throw error;}
+    track.onmute=track.onunmute=track.onended=checkMic;
+    context.onstatechange=checkMic;
+    smoothDb=db=-100;
+    if(!started) begin();
+  }catch(error){
+    releaseMic();
+    micError=({NotAllowedError:'denied',SecurityError:'denied',NotFoundError:'missing',NotReadableError:'busy'})[error.name]||'noMic';
+  }finally{
+    connecting=false;
+    $('err').textContent=micError?tr(micError):'';
+    $('go').disabled=$('demo').disabled=false;
+    checkMic();updateControls();
+  }
 }
+$('go').onclick=$('retry').onclick=$('drawerRetry').onclick=()=>connectMic(true);
+navigator.mediaDevices?.addEventListener?.('devicechange',()=>{
+  if(started&&offline&&!demo&&micError!=='denied'&&(!track||track.readyState==='ended')) connectMic(true);
+});
+function resumeAudio(){
+  if(context && ['suspended','interrupted'].includes(context.state)) context.resume().catch(()=>{});
+}
+document.addEventListener('pointerdown',resumeAudio);
+document.addEventListener('keydown',resumeAudio);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){cancelCalibration();persist();}
+  else resumeAudio();
+  lastT=performance.now();loudFor=0;
+});
 function readDb(dt){
   if(analyser){
     analyser.getFloatTimeDomainData(buf);
     let sum=0; for(let i=0;i<buf.length;i++) sum+=buf[i]*buf[i];
+    if(!Number.isFinite(sum)||sum===0){
+      zeros+=dt;
+      return -100;
+    }
+    zeros=0;
     const rms=Math.sqrt(sum/buf.length);
     db = 20*Math.log10(rms+1e-8);
   } else db=-90;
@@ -601,12 +682,6 @@ function readDb(dt){
   return smoothDb;
 }
 
-$('go').onclick=async()=>{
-  $('go').disabled=$('demo').disabled=true;
-  try{await startMic();begin();}
-  catch{ $('err').textContent=tr('noMic'); }
-  finally{ $('go').disabled=$('demo').disabled=false; }
-};
 $('demo').onclick=()=>{
   demo=true;
   room=createRoom(tr('base'));
@@ -617,7 +692,8 @@ $('demo').onclick=()=>{
 
 let calibration=null;
 $('calib').onclick=()=>{
-  calibration={time:0,samples:[]};
+  if(demo||offline||connecting||!started) return;
+  notice='';loudFor=0;calibration={time:0,samples:[]};
   updateControls();
 };
 function calibrate(dt,level){
@@ -625,10 +701,14 @@ function calibrate(dt,level){
   const samples=calibration.samples;
   samples.push(level);
   $('calib').textContent=tr('calibrating')+' '+Math.ceil(3-calibration.time);
-  if(calibration.time<3) return;
+  if(calibration.time+1e-7<3) return;
   samples.sort((a,b)=>a-b);
-  threshEl.value=Math.round(samples[Math.floor(samples.length/2)]+10);
+  const value=Math.round(samples[Math.floor(samples.length/2)]+10);
   calibration=null;
+  if(samples.length<30||!Number.isFinite(value)||value<+threshEl.min||value>+threshEl.max){
+    notice='invalid';updateControls();return;
+  }
+  notice='calibrated';threshEl.value=value;
   threshEl.dispatchEvent(new Event('input'));
 }
 
@@ -730,12 +810,13 @@ function setLid(lid, sleepPath, open){
 let loudFor=0,displayAt=0,saveAt=0,offline=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 function begin(){
+  if(started) return;
   started=true;
   $('start').hidden=true;$('panel').inert=false;$('status').hidden=false;
   $('sleepBtn').disabled=false;
   lastT=performance.now();updateControls();requestAnimationFrame(loop);
 }
-function advance(dt,level){
+function advance(dt,level,elapsed=dt){
   const stats=room.session;
   if(timerOn) dt=Math.min(dt,timerDur-timerT);
   // Require sustained raw noise so the smoothing tail of a single bang cannot wake the monster.
@@ -759,17 +840,23 @@ function advance(dt,level){
     }
   }
   updateFriends(dt);updateFireflies(dt);
-  const finished=updateTimer(dt);
+  const finished=updateTimer(elapsed);
   if(reached||finished) startHappy(reached?'goalMsg':'done');
 }
 function loop(now){
   requestAnimationFrame(loop);
-  const dt=clamp((now-lastT)/1000,0,.1);lastT=now;
-  const unavailable=!demo && (track.muted||track.readyState==='ended'||context.state!=='running');
-  if(offline!==unavailable){
-    offline=unavailable;calibration=null;loudFor=0;updateControls();
+  const gap=(now-lastT)/1000;lastT=now;
+  const elapsed=timerElapsed();
+  // Never extrapolate one microphone sample over a suspended tab or a long stall.
+  const dt=gap>.25||document.hidden?0:clamp(gap,0,.1);
+  if(gap>.25){cancelCalibration();loudFor=0;}
+  checkMic();
+  let level=-90;
+  if(!offline||zeros>=1){
+    try{level=readDb(dt);}
+    catch{releaseMic();micError='noMic';}
+    checkMic();
   }
-  const level=offline?-90:readDb(dt);
   if(now>=displayAt){
     displayAt=now+150;
     const pct=d=>clamp((d+80)/75)*100+'%';
@@ -782,10 +869,14 @@ function loop(now){
     }
     renderState();
   }
-  if(offline) return;
-  if(calibration){calibrate(dt,level);return;}
-  if(paused) return;
-  if(!happy) advance(dt,level);
+  if(paused||happy||offline||calibration||zeros>0||!dt){
+    if(updateTimer(elapsed)) startHappy('done');
+    if(calibration && !offline){
+      if(zeros>0) cancelCalibration();
+      else if(dt) calibrate(dt,db);
+    }
+    if(!happy) return;
+  }else advance(dt,level,elapsed);
   if(!happy && now>=saveAt){persist();saveAt=now+5000;}
   const t=reduced.matches?0:now/1000;
   if(happy) drawHappy(t);else draw(t);
@@ -880,15 +971,22 @@ function updateFireflies(dt){
 }
 
 /* ---------- Work timer: the moon crosses the sky ---------- */
-let timerOn=false, timerT=0, timerDur=0;
+let timerOn=false, timerT=0, timerDur=0, timerMark=0;
+// Wall time survives suspended animation frames and system sleep.
+function timerElapsed(){
+  const now=Date.now();
+  const elapsed=timerOn&&!paused&&!happy?Math.max(0,now-timerMark)/1000:0;
+  timerMark=now;
+  return elapsed;
+}
 function updateTimerBtn(){
   $('timerBtn').textContent=$('drawerTimer').textContent=tr(timerOn?'stopT':'startT');
   $('timerMin').disabled=timerOn;
 }
 function resetMoon(){ const m=$('moonWrap'); m.style.left=''; m.style.top=''; $('timeLeft').textContent=''; }
-$('timerBtn').onclick=()=>{ timerOn=!timerOn; timerT=0; timerDur=+$('timerMin').value*60; if(!timerOn) resetMoon(); else updateTimer(0); updateTimerBtn(); };
+$('timerBtn').onclick=()=>{ timerOn=!timerOn; timerMark=Date.now(); timerT=0; timerDur=+$('timerMin').value*60; if(!timerOn) resetMoon(); else updateTimer(0); updateTimerBtn(); };
 function updateTimer(dt){
-  if(!timerOn) return;
+  if(!timerOn||paused||happy) return;
   timerT+=dt; const q=Math.min(1,timerT/timerDur);
   const m=$('moonWrap'); m.style.left=(3+q*85)+'%'; m.style.top=(22-Math.sin(Math.PI*q)*17)+'%';
   const left=Math.max(0,Math.ceil(timerDur-timerT));
@@ -901,7 +999,7 @@ function updateTimer(dt){
 let happy=false, happyKey='done';
 let earnedFriends=0;
 function startHappy(key){
-  earnedFriends=friends.length;
+  cancelCalibration();earnedFriends=friends.length;
   happy=true; happyKey=key;
   while(friends.length<SLOTS.length) addFriend();
   friends.forEach(f=>f.classList.add('party'));
@@ -913,7 +1011,7 @@ function startHappy(key){
   $('sleepBtn').classList.add('on');persist();updateControls();
 }
 function endHappy(){
-  happy=false; wake=0; loudFor=0;
+  timerMark=Date.now();happy=false; wake=0; loudFor=0;
   while(friends.length>earnedFriends) friends.pop().remove();
   updateControls();
   friends.forEach(f=>f.classList.remove('party'));
@@ -975,7 +1073,7 @@ function renderStats(){
   $('estimate').textContent=tr('limit')+' · '+max+' ⭐';
 }
 function renderState(){
-  const key=offline?'lost':calibration?'calibrating':paused?'paused':happy?happyKey:wake<.15?'quiet':wake>.85?'awake':'stir';
+  const key=happy?happyKey:offline?(connecting?'connecting':micError||(zeros>=1?'silent':'lost')):calibration?'calibrating':paused?'paused':wake<.15?'quiet':wake>.85?'awake':'stir';
   const message=(demo?tr('demoNote')+' · ':'')+tr(key);
   if($('state').textContent!==message) $('state').textContent=message;
 }
@@ -985,7 +1083,10 @@ function updateControls(){
   $('pause').disabled=$('drawerPause').disabled=happy;
   $('timerBtn').disabled=$('drawerTimer').disabled=happy;
   $('simulate').disabled=paused||happy;
-  $('calib').disabled=demo||offline||happy||!!calibration;
+  $('retry').hidden=$('drawerRetry').hidden=!offline;
+  $('retry').disabled=$('drawerRetry').disabled=connecting;
+  $('audioNotice').textContent=offline?tr(connecting?'connecting':micError||(zeros>=1?'silent':'lost')):notice?tr(notice):'';
+  $('calib').disabled=demo||offline||happy||connecting||!!calibration;
   if(!calibration) $('calib').textContent=tr('calib');
   $('preset').disabled=threshEl.disabled=!!calibration;
   $('demoWarning').hidden=!demo;
@@ -993,6 +1094,7 @@ function updateControls(){
   $('hint').hidden=demo||$('panel').hidden;
 }
 function setPaused(value){
+  if(updateTimer(timerElapsed())){startHappy('done');return;}
   paused=value;loudFor=0;simulate(false);lastT=performance.now();
   document.body.classList.toggle('paused',paused);
   persist();updateControls();
@@ -1001,7 +1103,7 @@ $('pause').onclick=$('drawerPause').onclick=()=>setPaused(!paused);
 $('drawerTimer').onclick=()=>$('timerBtn').click();
 function resetScene(){
   if(happy) endHappy();
-  calibration=null;timerOn=false;timerT=0;resetMoon();
+  calibration=null;notice='';timerOn=false;timerT=0;resetMoon();
   friends.splice(0).forEach(f=>f.remove());ffs.splice(0).forEach(f=>f.remove());
   quietAcc=ffAcc=ffOut=wake=0;scareAcc=1;
   loadRoom();applySeason();renderStars();draw(0);setPaused(true);
