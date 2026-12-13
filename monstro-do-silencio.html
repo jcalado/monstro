@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monstro do Silêncio</title>
+<style>
+  :root{
+    --night1:#1b1f4b; --night2:#2d2a6e;
+    --day1:#8fd3ff; --day2:#ffe7a8;
+    --fur:#8a6cf0; --fur-dark:#6a4fd6; --belly:#c9b8ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:'Baloo 2',system-ui,sans-serif;color:#fff}
+  body{background:linear-gradient(180deg,var(--night1),var(--night2));transition:background 1.2s}
+  #sky{position:fixed;inset:0;pointer-events:none;transition:opacity 1.2s}
+  #daysky{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;
+    background:linear-gradient(180deg,var(--day1),var(--day2))}
+  .star-bg{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:twinkle 3s infinite ease-in-out}
+  @keyframes twinkle{0%,100%{opacity:.2}50%{opacity:1}}
+  #moon{position:absolute;top:7%;right:9%;width:90px;height:90px;border-radius:50%;
+    box-shadow:-18px 8px 0 0 #fff6c9;transform:rotate(-15deg)}
+
+  #stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #monsterWrap{position:relative;width:min(70vw,70vh);aspect-ratio:1/1}
+  #monster{width:100%;height:100%;overflow:visible}
+  #breath{transform-origin:200px 360px;animation:breathe 4s infinite ease-in-out}
+  @keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.975)}}
+  .shake{animation:shake .25s infinite}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px) rotate(-1deg)}75%{transform:translateX(6px) rotate(1deg)}}
+
+  .zzz{position:absolute;font-weight:800;color:#d9d2ff;opacity:0;pointer-events:none;
+       text-shadow:0 2px 8px rgba(0,0,0,.3);animation:float 3.6s infinite ease-out}
+  .zzz:nth-child(1){left:68%;top:18%;font-size:clamp(20px,4vmin,44px);animation-delay:0s}
+  .zzz:nth-child(2){left:74%;top:12%;font-size:clamp(26px,5vmin,56px);animation-delay:1.2s}
+  .zzz:nth-child(3){left:80%;top:6%;font-size:clamp(32px,6vmin,68px);animation-delay:2.4s}
+  @keyframes float{0%{opacity:0;transform:translate(0,20px) rotate(-10deg)}
+    20%{opacity:var(--zop,1)}100%{opacity:0;transform:translate(40px,-60px) rotate(10deg)}}
+
+  #bubble{position:absolute;left:58%;top:-2%;background:#fff;color:#e2386a;font-weight:800;
+    font-size:clamp(28px,7vmin,80px);padding:.15em .6em;border-radius:1em;opacity:0;
+    transform:scale(.5) rotate(-6deg);transition:all .25s;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  #bubble::after{content:"";position:absolute;left:18%;bottom:-18px;border:14px solid transparent;border-top:20px solid #fff;border-bottom:0}
+  #bubble.on{opacity:1;transform:scale(1) rotate(-6deg)}
+
+  #stars{margin-top:1vmin;min-height:8vmin;font-size:clamp(28px,6vmin,64px);letter-spacing:.1em;
+    text-shadow:0 0 18px rgba(255,220,90,.7);text-align:center;max-width:90vw}
+  #starProgress{width:min(50vw,420px);height:12px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:.5vmin}
+  #starProgress div{height:100%;width:0;background:linear-gradient(90deg,#ffd84d,#ffb020);border-radius:8px;transition:width .3s}
+  .newstar{display:inline-block;animation:pop .8s}
+  @keyframes pop{0%{transform:scale(0) rotate(-180deg)}70%{transform:scale(1.5)}100%{transform:scale(1)}}
+
+  #meter{position:relative;width:160px;height:14px;border-radius:7px;background:#ffffff22;overflow:hidden}
+  #meterFill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#5be37d,#ffd84d,#ff5a7a)}
+  #meterMark{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;box-shadow:0 0 4px #000}
+
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:rgba(20,18,60,.88);z-index:20;text-align:center;padding:24px}
+  #start h1{margin:0;font-size:clamp(34px,7vmin,72px);line-height:1}
+  #start p{margin:0;max-width:560px;font-size:18px;opacity:.9}
+  #start button{font-size:24px;padding:12px 28px}
+  #err{color:#ff9aae;max-width:560px}
+  /* hills the friends sit on */
+  .hill{position:fixed;bottom:-30vh;width:70vw;height:75vh;border-radius:50%;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 30%,#3b3488,#251f5e);transition:background 1.2s}
+  #hillL{left:-38vw} #hillR{right:-38vw}
+  body.day .hill{background:radial-gradient(ellipse at 50% 30%,#8fd67a,#5fae55)}
+
+  /* friends */
+  .friend{position:fixed;width:calc(17vmin * var(--s));aspect-ratio:1/1;left:var(--x);bottom:var(--y);
+    transform:translateX(-50%);pointer-events:none;z-index:2}
+  .friend .inner{width:100%;height:100%}
+  .friend svg{width:100%;height:100%;overflow:visible;transform-origin:50% 95%}
+  .friend.arriving .inner{animation:walkIn 3.2s ease-out forwards}
+  .friend.arriving svg{animation:bob .4s infinite ease-in-out}
+  .friend.leaving .inner{animation:runOut 1s ease-in forwards}
+  .friend.leaving svg{animation:bob .18s infinite ease-in-out}
+  .friend.sleeping svg{animation:breathe 4.2s infinite ease-in-out;animation-delay:var(--d)}
+  @keyframes walkIn{from{transform:translateX(calc(var(--side) * 60vw))}to{transform:translateX(0)}}
+  @keyframes runOut{from{transform:translateX(0)}to{transform:translateX(calc(var(--side) * 70vw))}}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10%) rotate(3deg)}}
+  .friend .eo,.friend .mo{display:none} .friend .ec,.friend .mc{display:inline}
+  .friend.arriving .eo,.friend.leaving .eo,.friend.leaving .mo{display:inline}
+  .friend.arriving .ec,.friend.leaving .ec,.friend.leaving .mc{display:none}
+  .friend .fz{position:absolute;right:-5%;top:-5%;font-weight:800;color:#d9d2ff;font-size:calc(5vmin * var(--s));
+    opacity:0;animation:float 3.6s infinite ease-out;animation-delay:var(--d)}
+  .friend.sleeping .fz{--zop:1}
+  .friend:not(.sleeping) .fz{display:none}
+
+  #hint{position:fixed;top:10px;left:50%;transform:translateX(-50%);font-size:13px;opacity:.55;transition:opacity .5s}
+
+  /* ---- v3 additions ---- */
+  #monsterWrap{width:min(70vw,60vh)}
+  #shaker{transform-origin:200px 380px}
+  #nameTag{margin-top:-1vmin;background:#c98b4a;border:3px solid #a06a30;color:#fff;font-weight:800;
+    font-size:clamp(18px,3.6vmin,40px);padding:0 .7em;border-radius:.5em;box-shadow:0 4px 0 #7d5020;z-index:3;line-height:1.4}
+  #nameTag:empty{display:none}
+  #stars{margin-top:1.4vmin;min-height:0;font-size:clamp(20px,4vmin,44px);letter-spacing:0;font-weight:800;line-height:1.1;
+    text-shadow:0 2px 6px rgba(0,0,0,.5)}
+  #stars small{font-size:.6em;font-weight:500;margin-left:.7em}
+  #starProgress{height:14px;margin-top:1vmin;background:rgba(0,0,0,.25)}
+  /* snore bubble */
+  #snore{transition:opacity .4s}
+  #popRing{opacity:0;transform-box:fill-box;transform-origin:center}
+  #popRing.go{animation:ring .7s ease-out}
+  @keyframes ring{0%{opacity:.95;transform:scale(.6)}100%{opacity:0;transform:scale(1.9)}}
+  /* fireflies */
+  .ff{position:fixed;left:var(--x);top:var(--y);pointer-events:none;z-index:1;opacity:0;transition:opacity 1s;
+    animation:ffx var(--dx) infinite ease-in-out alternate}
+  .ff.on{opacity:1}
+  .ff i{display:block;width:8px;height:8px;border-radius:50%;background:#f4ff8a;box-shadow:0 0 10px 4px rgba(230,255,110,.75);
+    animation:ffy var(--dy) infinite ease-in-out alternate, ffb var(--db) infinite ease-in-out}
+  @keyframes ffx{from{transform:translateX(-5vw)}to{transform:translateX(5vw)}}
+  @keyframes ffy{from{transform:translateY(-4vh)}to{transform:translateY(4vh)}}
+  @keyframes ffb{0%,100%{opacity:.25}50%{opacity:1}}
+  /* moon timer + sun */
+  #moonWrap{position:absolute;top:7%;left:calc(91% - 90px);width:90px;text-align:center}
+  #moon{position:relative;top:0;right:0}
+  #timeLeft{margin:16px 0 0 -30px;font-weight:700;font-size:20px;opacity:.85}
+  #sun{position:absolute;top:8%;left:8%;width:110px;height:110px;border-radius:50%;background:#ffe066;
+    box-shadow:0 0 60px 20px rgba(255,224,102,.6)}
+  /* celebration */
+  .dance{animation:dance .5s infinite ease-in-out alternate}
+  @keyframes dance{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-16px) rotate(2deg)}}
+  #bubble{white-space:nowrap}
+  #bubble.happy{left:50%;top:-8%;color:#2a8f4e;transform:translateX(-50%) rotate(-3deg);font-size:clamp(24px,6vmin,68px)}
+  #bubble.happy::after{left:45%}
+  .friend.party svg{animation:bob .4s infinite ease-in-out}
+  .friend.party .eo,.friend.party .mo{display:inline}
+  .friend.party .ec,.friend.party .mc,.friend.party .fz{display:none}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+  #confetti i{position:absolute;top:-4vh;width:12px;height:18px;border-radius:3px;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  #sleepBtn{position:fixed;right:16px;top:14px;z-index:12;font-size:20px;display:none;
+    background:#fff;color:#2a1f5c;font-weight:800;padding:8px 18px}
+  #sleepBtn.on{display:block}
+  /* seasons */
+  #season{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  #season i{position:absolute;top:-6vh;font-style:normal;font-size:clamp(16px,3vmin,30px);opacity:.85;animation:sfall linear infinite}
+  #season i.snow{width:9px;height:9px;border-radius:50%;background:#fff}
+  @keyframes sfall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(6vw,56vh) rotate(180deg)}100%{transform:translate(-2vw,114vh) rotate(360deg)}}
+  .acc{display:none}
+  body.s-winter #accWinter,body.s-summer #accSummer,body.s-spring #accSpring,body.s-autumn #accAutumn{display:inline}
+  body.s-winter .hill{background:radial-gradient(ellipse at 50% 30%,#aab4ea,#6f7cc4)}
+  body.s-winter.day .hill{background:radial-gradient(ellipse at 50% 30%,#fff,#d5e2ff)}
+  body.s-autumn.day .hill{background:radial-gradient(ellipse at 50% 30%,#e6b25a,#b9772f)}
+  /* Teacher controls */
+  button,input,select{font:inherit;color:inherit;border:1px solid #ffffff40;background:#393762;
+    border-radius:12px;padding:8px 12px;min-height:44px;min-width:0}
+  button,select{cursor:pointer}
+  button:hover{background:#535187}
+  button.primary{background:#ffda72;color:#271c50;font-weight:750}
+  button:disabled{opacity:.55;cursor:default}
+  :focus-visible{outline:3px solid #82edff;outline-offset:2px}
+  [hidden]{display:none!important}
+  #panel,#unlock,#status{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:10}
+  #panel,#status{display:flex;align-items:center;gap:8px;padding:7px;border-radius:20px;
+    background:#171636f5;box-shadow:0 6px 24px #110c362e;max-width:96vw;white-space:nowrap}
+  #state{white-space:normal;overflow-wrap:anywhere}
+  .paused #stage *,.paused .friend *,.paused .ff{animation-play-state:paused!important}
+  #status{bottom:auto;top:10px;padding:7px 14px;font-size:14px;pointer-events:none}
+  #activeClass{max-width:35vw;text-overflow:ellipsis;overflow:hidden}
+  #hint{top:auto;bottom:80px;font-size:12px;text-shadow:0 1px 5px #000;white-space:nowrap}
+  #timeLeft{margin:0;color:#ffda72;font-variant-numeric:tabular-nums;font-size:16px}
+  #meter{width:clamp(72px,12vw,160px);margin:0 6px}
+  #meterMark{width:4px;box-shadow:0 0 0 1px #171636}
+  #start{overflow:auto;justify-content:safe center}
+  #start>*{flex-shrink:0}
+  #start #startLang{font-size:16px;padding:6px 16px}
+  #drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(450px,100%);height:100%;
+    max-height:100%;max-width:100%;border:0;background:#191839;color:#faf9ff;padding:0 18px 24px;
+    overflow:auto;overscroll-behavior:contain;color-scheme:dark;box-shadow:-10px 0 60px #08082866}
+  #drawer::backdrop{background:#09092270}
+  #drawer header,.pair{display:flex;align-items:center;gap:8px}
+  #drawer header{position:sticky;top:0;background:#191839;justify-content:space-between;z-index:2;padding:12px 0}
+  #drawer h2{margin:0;font-size:21px}
+  #drawer section{display:grid;gap:12px;margin-bottom:14px;background:#28264e;border-radius:18px;padding:16px}
+  #drawer section{grid-template-columns:minmax(0,1fr)}
+  #drawer #addRoom{align-items:flex-end}
+  #drawer #addRoom input{width:100%}
+  #drawer #addRoom button{flex:0 0 auto}
+  #roomError:empty,#previous:empty{display:none}
+  #simulate{touch-action:none;user-select:none}
+  #simulate[aria-pressed=true]{background:#ffda72;color:#271c50}
+  #drawer h3{margin:0;color:#ffe098;font-size:16px}
+  #drawer label{display:grid;gap:5px;font-size:15px;min-width:0}
+  #drawer label>*{width:100%}
+  #drawer .pair>*{flex:1;min-width:0}
+  #drawer p{margin:0;color:#dddafa;font-size:14px;line-height:1.55}
+  #stats{font-variant-numeric:tabular-nums}
+  #drawer input[type=range]{accent-color:#ffe098;padding:0}
+  #stage{inset:50px 0 92px}
+  #stars,#nameTag{overflow-wrap:anywhere;max-width:92vw}
+  #stars small{display:block;margin:4px 0;font-size:max(15px,.6em)}
+  .day #stars,.day #hint{color:#28264e;text-shadow:none}
+  #bubble{color:#ac214b}
+  #bubble.happy{color:#17643e}
+  @media(max-width:850px),(max-height:620px){
+    #hint,#fsBtn,#panel #meter{display:none}
+    #panel{flex-wrap:wrap;width:max-content;justify-content:center;bottom:6px;gap:5px}
+    #panel button{font-size:14px;padding:6px 9px}
+    #stage{inset:50px 0 80px}
+    #monsterWrap{width:min(72vw,48vh);flex-shrink:0}
+    #sleepBtn{top:52px;font-size:15px;right:8px}
+    #bubble,#bubble.happy{left:50%;transform:translateX(-50%);font-size:min(6vw,5vh)}
+  }
+  @media(max-width:420px){#stage{bottom:118px} #monsterWrap{width:min(72vw,42vh)}}
+  @media(max-height:460px){
+    #stage{flex-direction:row;gap:12px;inset:56px 10px 72px}
+    #monsterWrap{width:min(38vw,45vh)}
+    #nameTag,#stars{max-width:28vw;font-size:16px}
+    #starProgress{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    #season,#confetti,.ff{display:none}
+    .zzz{opacity:var(--zop,1)}
+  }
+</style>
+</head>
+<body>
+<div id="daysky"><div id="sun"></div></div>
+<div id="sky"><div id="moonWrap"><div id="moon"></div></div></div>
+<div class="hill" id="hillL"></div><div class="hill" id="hillR"></div>
+<div id="season"></div>
+
+<div id="stage">
+  <div id="monsterWrap">
+    <div class="zzz">z</div><div class="zzz">Z</div><div class="zzz">Z</div>
+    <div id="bubble">Shhh!</div>
+    <svg aria-hidden="true" id="monster" viewBox="0 0 400 420" aria-label="Monstro peludo">
+      <defs>
+        <filter id="fur" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="4" result="n"/>
+          <feDisplacementMap id="furDisp" in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <filter id="furSoft" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="9" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <clipPath id="clipL"><circle cx="150" cy="200" r="34"/></clipPath>
+        <clipPath id="clipR"><circle cx="250" cy="200" r="34"/></clipPath>
+        <radialGradient id="bodyGrad" cx="45%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#a68cff"/><stop offset="100%" stop-color="#6a4fd6"/>
+        </radialGradient>
+      </defs>
+
+      <ellipse cx="200" cy="395" rx="140" ry="16" fill="#000" opacity=".25"/>
+      <g id="shaker">
+      <g id="breath">
+        <!-- ears / tufts -->
+        <g filter="url(#fur)">
+          <path d="M110 120 Q90 50 135 70 Q150 95 150 120Z" fill="#7a5ee6"/>
+          <path d="M290 120 Q310 50 265 70 Q250 95 250 120Z" fill="#7a5ee6"/>
+          <!-- feet -->
+          <ellipse cx="135" cy="375" rx="45" ry="24" fill="#6a4fd6"/>
+          <ellipse cx="265" cy="375" rx="45" ry="24" fill="#6a4fd6"/>
+          <!-- body -->
+          <path id="bodyPath" d="M200 85 C300 85 345 170 345 260 C345 340 290 385 200 385 C110 385 55 340 55 260 C55 170 100 85 200 85Z" fill="url(#bodyGrad)"/>
+          <!-- arms -->
+          <ellipse id="armL" cx="70" cy="280" rx="26" ry="46" fill="#7a5ee6" transform="rotate(20 70 280)"/>
+          <ellipse id="armR" cx="330" cy="280" rx="26" ry="46" fill="#7a5ee6" transform="rotate(-20 330 280)"/>
+        </g>
+        <!-- belly -->
+        <ellipse cx="200" cy="305" rx="88" ry="68" fill="#c9b8ff" filter="url(#furSoft)" opacity=".9"/>
+        <!-- tiny horns -->
+        <path d="M168 92 Q172 66 182 88Z" fill="#ffe08a"/>
+        <path d="M232 92 Q228 66 218 88Z" fill="#ffe08a"/>
+
+        <!-- cheeks -->
+        <ellipse id="cheekL" cx="118" cy="252" rx="20" ry="11" fill="#ff8fb7" opacity=".55"/>
+        <ellipse id="cheekR" cx="282" cy="252" rx="20" ry="11" fill="#ff8fb7" opacity=".55"/>
+
+        <!-- eyes -->
+        <g id="eyeL">
+          <g clip-path="url(#clipL)">
+            <circle cx="150" cy="200" r="34" fill="#fff"/>
+            <g id="pupilL"><circle cx="150" cy="204" r="16" fill="#2a1f5c"/><circle cx="156" cy="197" r="5" fill="#fff"/></g>
+            <rect id="lidL" x="110" y="160" width="80" height="80" fill="#8f74f2"/>
+          </g>
+          <path id="sleepL" d="M120 204 Q150 226 180 204" stroke="#2a1f5c" stroke-width="6" fill="none" stroke-linecap="round"/>
+        </g>
+        <g id="eyeR">
+          <g clip-path="url(#clipR)">
+            <circle cx="250" cy="200" r="34" fill="#fff"/>
+            <g id="pupilR"><circle cx="250" cy="204" r="16" fill="#2a1f5c"/><circle cx="256" cy="197" r="5" fill="#fff"/></g>
+            <rect id="lidR" x="210" y="160" width="80" height="80" fill="#8f74f2"/>
+          </g>
+          <path id="sleepR" d="M220 204 Q250 226 280 204" stroke="#2a1f5c" stroke-width="6" fill="none" stroke-linecap="round"/>
+        </g>
+        <!-- brows -->
+        <path id="browL" d="M120 150 Q150 140 178 150" stroke="#4a33a8" stroke-width="8" fill="none" stroke-linecap="round" opacity="0"/>
+        <path id="browR" d="M222 150 Q250 140 280 150" stroke="#4a33a8" stroke-width="8" fill="none" stroke-linecap="round" opacity="0"/>
+        <!-- mouth -->
+        <path id="mouth" d="M185 262 Q200 272 215 262" stroke="#2a1f5c" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <!-- teeth for awake mouth -->
+        <g id="teeth" opacity="0">
+          <path d="M184 262 L190 274 L196 262Z" fill="#fff"/>
+          <path d="M204 262 L210 274 L216 262Z" fill="#fff"/>
+        </g>
+        <!-- seasonal accessories -->
+        <g class="acc" id="accWinter">
+          <path d="M132 100 C132 38 268 38 268 100Z" fill="#e2386a"/>
+          <rect x="122" y="90" width="156" height="24" rx="12" fill="#fff"/>
+          <circle cx="200" cy="50" r="15" fill="#fff"/>
+          <path d="M250 322 l30 -6 l10 62 l-30 6Z" fill="#c92a5a"/>
+          <path d="M72 298 Q200 334 328 298 L331 324 Q200 362 69 324Z" fill="#e2386a"/>
+        </g>
+        <g class="acc" id="accSummer">
+          <ellipse cx="200" cy="102" rx="125" ry="20" fill="#f2d27a"/>
+          <path d="M148 100 C148 44 252 44 252 100Z" fill="#e8c35f"/>
+          <path d="M149 86 Q200 98 251 86 L252 100 Q200 112 148 100Z" fill="#e2386a"/>
+        </g>
+        <g class="acc" id="accSpring">
+          <circle cx="275" cy="96" r="10" fill="#ff9ecb"/><circle cx="266" cy="108.4" r="10" fill="#ff9ecb"/>
+          <circle cx="251.5" cy="103.6" r="10" fill="#ff9ecb"/><circle cx="251.5" cy="88.4" r="10" fill="#ff9ecb"/>
+          <circle cx="266" cy="83.6" r="10" fill="#ff9ecb"/><circle cx="262" cy="96" r="8" fill="#ffd84d"/>
+        </g>
+        <g class="acc" id="accAutumn"><text x="228" y="100" font-size="44">🍁</text></g>
+        <!-- snore bubble -->
+        <g id="snore"><circle id="snoreC" cx="230" cy="250" r="10" fill="rgba(190,225,255,.35)" stroke="#e8f4ff" stroke-width="2.5"/>
+          <circle id="snoreH" cx="226" cy="246" r="3" fill="#fff" opacity=".8"/></g>
+        <circle id="popRing" cx="230" cy="250" r="40" fill="none" stroke="#ffe08a" stroke-width="5"/>
+      </g>
+      </g>
+    </svg>
+  </div>
+  <div id="nameTag"></div>
+  <div id="stars" role="status"></div>
+  <div id="starProgress"><div></div></div>
+</div>
+
+<div id="hint">F = ecrã inteiro · H = esconder controlos</div>
+
+<div id="confetti"></div>
+<button disabled id="sleepBtn" data-t="backSleep"></button>
+
+<div id="status" hidden><strong id="activeClass"></strong> · <span role="status" id="state"></span><span id="timeLeft" role="timer"></span></div>
+<button id="unlock" hidden data-t="show"></button>
+<div id="panel" inert>
+  <div id="meter" role="meter" aria-label="dB" aria-valuemin="-80" aria-valuemax="-5"><div id="meterFill"></div><div id="meterMark"></div></div>
+  <button id="simulate" hidden data-t="simulate" aria-pressed="false"></button>
+  <button id="pause"></button>
+  <button id="timerBtn"></button>
+  <button id="fsBtn">⛶ <span data-t="full"></span></button>
+  <button class="primary" id="moreBtn" aria-haspopup="dialog" data-t="more"></button>
+</div>
+<dialog id="drawer" aria-labelledby="heading">
+  <header><h2 id="heading" data-t="settings"></h2><button autofocus id="close" data-t="close"></button></header>
+  <p id="storageError" role="alert" hidden data-t="storage"></p>
+  <p id="demoWarning" data-t="temporary" hidden></p>
+  <section>
+    <h3 data-t="room"></h3>
+    <label><span data-t="choose"></span><select id="rooms"></select></label>
+    <form class="pair" id="addRoom"><label><span data-t="newClass"></span><input id="roomName" maxlength="24" required></label>
+    <button data-t="add"></button></form>
+    <p id="roomError" role="alert"></p>
+    <button id="rename" data-t="rename"></button>
+  </section>
+  <section>
+    <h3 data-t="session"></h3>
+    <p id="stats"></p><p id="previous"></p>
+    <button id="newSession" data-t="newSession"></button>
+        <label><span data-t="duration"></span> <select id="timerMin">
+      <option value="5">5 min</option><option value="10">10 min</option><option value="15" selected>15 min</option>
+      <option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label>
+
+    <div class="pair"><button id="drawerPause"></button><button id="drawerTimer"></button></div>
+  </section>
+  <section>
+    <h3 data-t="noise"></h3>
+    <label><span data-t="activity"></span><select id="preset">
+      <option value="read" data-t="read"></option><option value="solo" data-t="solo"></option>
+      <option value="group" data-t="group"></option><option value="custom" data-t="custom"></option></select></label>
+    <label><span data-t="tol"></span><input type="range" id="thresh" min="-70" max="-15" step="1" value="-42"></label>
+    <p id="level"></p>
+    <button id="calib" data-t="calib"></button>
+    <div class="pair">
+      <label><span data-t="grace"></span><select id="grace"><option value="0.3">0.3 s</option><option selected value="0.6">0.6 s</option><option value="1">1 s</option></select></label>
+      <label><span data-t="recovery"></span><select id="recovery"><option value="5">5 s</option><option selected value="10">10 s</option><option value="20">20 s</option></select></label>
+    </div>
+  </section>
+  <section>
+    <h3 data-t="rewards"></h3>
+    <label><span data-t="scope"></span><select id="scope"><option value="total" data-t="total"></option><option value="session" data-t="session"></option></select></label>
+    <label><span data-t="name"></span> <input type="text" id="mname" maxlength="18"></label>
+    <label><span data-t="goal"></span>
+      <select id="goal"><option value="3">3 ⭐</option><option value="5">5 ⭐</option><option value="10">10 ⭐</option><option value="20" selected>20 ⭐</option>
+        <option value="30">30 ⭐</option><option value="50">50 ⭐</option></select></label>
+    <label><span data-t="reward"></span> <input type="text" id="reward" maxlength="30"></label>
+    <label><span data-t="season"></span>
+      <select id="seasonSel"><option value="auto" data-t="auto"></option><option value="autumn" data-t="autumn"></option>
+        <option value="winter" data-t="winter"></option><option value="spring" data-t="spring"></option>
+        <option value="summer" data-t="summer"></option><option value="none" data-t="none"></option></select></label>
+    <label><span data-t="every"></span>
+      <select id="starEvery">
+        <option value="60">1 min</option><option value="120" selected>2 min</option>
+        <option value="180">3 min</option><option value="300">5 min</option></select></label>
+    <label><span data-t="friendEvery"></span>
+      <select id="friendEvery">
+        <option value="20">20 s</option><option value="40" selected>40 s</option>
+        <option value="60">1 min</option><option value="90">90 s</option></select></label>
+
+    <p id="estimate"></p><button id="resetStars" data-t="reset"></button>
+  </section>
+  <section>
+    <h3 data-t="appearance"></h3>
+    <label><span data-t="color"></span><select id="color"><option value="0" data-t="purple"></option><option value="105" data-t="rose"></option><option value="-100" data-t="mint"></option></select></label>
+    <div class="pair"><button id="lang"></button><button id="hide" data-t="hide"></button></div>
+    <button id="lock" data-t="lock"></button>
+  </section>
+</dialog>
+<div id="start">
+  <button id="startLang">English</button>
+  <h1 data-t="title">🌙 Monstro do Silêncio</h1>
+  <p data-t="intro">O monstro está a dormir. Se a sala ficar barulhenta, ele acorda! Se o deixarem dormir, a turma ganha estrelas.</p>
+  <button class="primary" id="go" data-t="go">Começar</button>
+  <p style="font-size:14px;opacity:.7" data-t="mic">O navegador vai pedir acesso ao microfone. O som é só analisado, nunca gravado nem enviado.</p>
+  <button id="demo" data-t="demo"></button><div id="err" role="alert"></div>
+</div>
+
+<script>
+const T = {
+  pt:{full:"Ecrã inteiro",noise:"Ruído",tol:"Tolerância",calib:"🎯 Calibrar silêncio",every:"Estrela a cada",friendEvery:"Amigo a cada",
+      reset:"↺ Recomeçar estrelas",title:"🌙 Monstro do Silêncio",
+      intro:"O monstro está a dormir. Se a sala ficar barulhenta, ele acorda! Se o deixarem dormir, a turma ganha estrelas.",
+      go:"Começar",more:"⚙ Mais",startT:"▶ Iniciar tempo",stopT:"■ Parar tempo",name:"Nome",namePh:"ex.: Bolinhas",goal:"Meta",reward:"Prémio",rewardPh:"ex.: recreio extra",season:"Estação",auto:"Automática",winter:"Inverno",spring:"Primavera",summer:"Verão",autumn:"Outono",none:"Nenhuma",done:"Bom trabalho! 🎉",goalMsg:"Conseguimos! 🏆",backSleep:"😴 Voltar a dormir",mic:"O navegador vai pedir acesso ao microfone. O som é só analisado, nunca gravado nem enviado.",
+      hint:"F = ecrã inteiro · H = esconder controlos",calibrating:"A ouvir… 🤫",
+      noMic:"Não foi possível usar o microfone. Abra este ficheiro no Chrome, Edge ou Firefox e permita o microfone. (Pode testar sem microfone: mantenha a barra de espaço premida para fazer \"barulho\".)",
+      bubble:["Shhh!","Psst!","Silêncio!"]},
+  en:{full:"Fullscreen",noise:"Noise",tol:"Tolerance",calib:"🎯 Calibrate quiet",every:"Star every",friendEvery:"Friend every",
+      reset:"↺ Reset stars",title:"🌙 The Quiet Monster",
+      intro:"The monster is sleeping. If the room gets noisy, it wakes up! Let it sleep and the class earns stars.",
+      go:"Start",more:"⚙ More",startT:"▶ Start timer",stopT:"■ Stop timer",name:"Name",namePh:"e.g. Fluffy",goal:"Goal",reward:"Reward",rewardPh:"e.g. extra recess",season:"Season",auto:"Automatic",winter:"Winter",spring:"Spring",summer:"Summer",autumn:"Autumn",none:"None",done:"Great work! 🎉",goalMsg:"We did it! 🏆",backSleep:"😴 Back to sleep",mic:"Your browser will ask for the microphone. Sound is only measured — never recorded or sent anywhere.",
+      hint:"F = fullscreen · H = hide controls",calibrating:"Listening… 🤫",
+      noMic:"Couldn't use the microphone. Open this file in Chrome, Edge or Firefox and allow the microphone. (You can test without a mic: hold the spacebar to make \"noise\".)",
+      bubble:["Shhh!","Psst!","Quiet!"]}
+};
+Object.assign(T.en,{
+  simulate:'Hold for noise',temporary:'Demo classes and results disappear when you reload.',
+  lock:'Lock controls with a PIN',pin:'Choose a four-digit PIN. Reloading clears the lock.',unlock:'Enter your PIN to unlock',wrong:'Incorrect PIN',
+  switchTimer:'Switching classes stops the current timer. Continue?',lost:'Microphone unavailable · Scoring paused',
+  more:'⚙ Settings',settings:'Teacher settings',close:'Done',room:'Classroom',choose:'Active class',
+  newClass:'New class',add:'Add',rename:'Rename current class',duplicate:'Enter a unique class name.',
+  storage:'Storage unavailable. Changes may be lost on reload.',session:'Current session',previous:'Previous session',
+  newSession:'New session',confirmNew:'Save these results and start a fresh session? Class stars are kept.',
+  duration:'Timer length',pause:'Pause',resume:'Resume',paused:'Paused',activity:'Activity',read:'Reading',
+  solo:'Individual work',group:'Group work',custom:'Custom',grace:'Ignore sounds under',recovery:'Back to sleep in',
+  rewards:'Stars & friends',scope:'Count stars from',total:'All sessions',appearance:'Appearance & controls',
+  color:'Monster colour',purple:'Purple',rose:'Rose',mint:'Mint',hide:'Hide controls',show:'Show controls',
+  demo:'Try demo',quiet:'Quiet',awake:'Awake',stir:'Stirring',resetQ:'Reset stars for this goal? This cannot be undone.',
+  limit:'Stars still possible in this timer',active:'Active time',earned:'Stars earned',demoNote:'Demo',
+  noMic:'Microphone unavailable. Allow microphone access and try again, or use the demo.',base:'My class'
+});
+Object.assign(T.pt,{
+  simulate:'Premir para ruído',temporary:'As turmas e os resultados da demonstração desaparecem ao recarregar.',
+  lock:'Bloquear controlos com PIN',pin:'Escolha um PIN de quatro dígitos. Recarregar remove o bloqueio.',unlock:'Introduza o PIN para desbloquear',wrong:'PIN incorreto',
+  switchTimer:'Mudar de turma para o temporizador. Continuar?',lost:'Microfone indisponível · Pontuação em pausa',
+  more:'⚙ Opções',settings:'Painel do professor',close:'Fechar',room:'Turma',choose:'Turma ativa',
+  newClass:'Nova turma',add:'Adicionar',rename:'Renomear turma atual',duplicate:'Escolha um nome único para a turma.',
+  storage:'Não foi possível guardar. As alterações podem perder-se ao recarregar.',session:'Sessão atual',previous:'Sessão anterior',
+  newSession:'Nova sessão',confirmNew:'Guardar estes resultados e começar uma nova sessão? As estrelas da turma mantêm-se.',
+  duration:'Duração',pause:'Pausa',resume:'Continuar',paused:'Em pausa',activity:'Atividade',read:'Leitura',
+  solo:'Trabalho individual',group:'Trabalho em grupo',custom:'Personalizada',grace:'Ignorar sons até',recovery:'Adormecer em',
+  rewards:'Estrelas e amigos',scope:'Contar estrelas de',total:'Todas as sessões',appearance:'Aspeto e controlos',
+  color:'Cor do monstro',purple:'Roxo',rose:'Rosa',mint:'Menta',hide:'Esconder controlos',show:'Mostrar controlos',
+  demo:'Experimentar demonstração',quiet:'Silêncio',awake:'Acordado',stir:'A despertar',resetQ:'Apagar as estrelas desta meta? Esta ação é irreversível.',
+  limit:'Estrelas ainda possíveis neste tempo',active:'Tempo ativo',earned:'Estrelas ganhas',demoNote:'Demo',
+  noMic:'Microfone indisponível. Permita o acesso e tente de novo ou use a demonstração.',base:'A minha turma'
+});
+let lang='pt';
+try{ if(localStorage.getItem('qm_lang')==='en') lang='en'; }catch{}
+const tr=key=>T[lang][key];
+function applyLang(){
+  document.querySelectorAll('[data-t]').forEach(el=>{ el.textContent = T[lang][el.dataset.t]; });
+  document.getElementById('hint').textContent = T[lang].hint;
+  document.getElementById('lang').textContent = lang==='pt' ? 'EN' : 'PT';
+  document.documentElement.lang = lang;
+  document.getElementById('mname').placeholder=T[lang].namePh; document.getElementById('reward').placeholder=T[lang].rewardPh;
+  $('startLang').textContent=lang==='pt'?'English':'Português';
+  document.title=tr('title');
+  if($('err').textContent) $('err').textContent=tr('noMic');
+  updateControls();
+}
+document.getElementById('lang').onclick = ()=>{ lang = lang==='pt'?'en':'pt'; try{localStorage.setItem('qm_lang',lang)}catch(e){} applyLang(); };
+
+document.getElementById('startLang').onclick=document.getElementById('lang').onclick;
+
+/* night sky stars */
+const sky = document.getElementById('sky');
+for(let i=0;i<70;i++){const s=document.createElement('div');s.className='star-bg';
+  s.style.left=Math.random()*100+'%';s.style.top=Math.random()*60+'%';s.style.animationDelay=(Math.random()*3)+'s';sky.appendChild(s);}
+
+/* ---------- Settings ---------- */
+const $ = id=>document.getElementById(id);
+const threshEl=$('thresh'), starEveryEl=$('starEvery'), friendEveryEl=$('friendEvery');
+const SAVED=['thresh','starEvery','friendEvery','timerMin','mname','goal','reward','seasonSel','scope','preset','grace','recovery','color'];
+const defaults=Object.fromEntries(SAVED.map(k=>[k,$(k).value]));
+const presets={read:-48,solo:-42,group:-32};
+const fresh=()=>({time:0,quiet:0,earned:0,stars:0,progress:0});
+const createRoom=name=>({name,total:0,settings:{...defaults},session:fresh(),previous:null});
+const storageKey='qm_classes_v1';
+let rooms=[],current=0,room,paused=false,started=false,demo=false;
+function validStats(data){
+  const stats=fresh();
+  for(const key in stats) if(Number.isFinite(data?.[key]) && data[key]>=0) stats[key]=data[key];
+  return stats;
+}
+try{
+  const saved=JSON.parse(localStorage.getItem(storageKey));
+  if(Array.isArray(saved?.rooms)){
+    for(const entry of saved.rooms){
+      if(typeof entry?.name!=='string'||!entry.name.trim()) continue;
+      const item=createRoom(entry.name.slice(0,24));
+      item.total=Number.isSafeInteger(entry.total)&&entry.total>=0?entry.total:0;
+      item.session=validStats(entry.session);
+      item.previous=entry.previous?validStats(entry.previous):null;
+      item.settings=entry.settings||{};
+      rooms.push(item);
+    }
+    if(Number.isInteger(saved.current)&&rooms[saved.current]) current=saved.current;
+  }
+  if(!rooms.length){
+    const legacy=createRoom(tr('base'));
+    legacy.total=Math.max(0,parseInt(localStorage.getItem('qm_stars'),10)||0);
+    legacy.settings=JSON.parse(localStorage.getItem('qm_settings'))||{};
+    rooms.push(legacy);
+  }
+}catch{ $('storageError').hidden=false; }
+if(!rooms.length) rooms.push(createRoom(tr('base')));
+room=rooms[current];
+function persist(){
+  if(demo) return;
+  try{localStorage.setItem(storageKey,JSON.stringify({rooms,current}));}
+  catch{ $('storageError').hidden=false; }
+}
+window.addEventListener('pagehide',persist);
+function loadRoom(){
+  $('rooms').replaceChildren(...rooms.map((r,i)=>new Option(r.name,String(i))));
+  $('rooms').value=String(current);
+  $('activeClass').textContent=room.name;
+  for(const k of SAVED){
+    const field=$(k),value=room.settings[k];
+    field.value=defaults[k];
+    if(typeof value!=='string') continue;
+    if(field.tagName==='SELECT' && !Array.from(field.options).some(o=>o.value===value)) continue;
+    if(k==='thresh' && !Number.isFinite(parseFloat(value))) continue;
+    field.value=field.type==='text'?value.slice(0,field.maxLength):value;
+  }
+  if(presets[$('preset').value]!==+threshEl.value) $('preset').value='custom';
+  renderName();
+}
+function renderName(){
+  $('nameTag').textContent=$('mname').value.trim();
+  $('monster').style.filter='hue-rotate('+$('color').value+'deg)';
+}
+function saveSettings(){
+  room.settings=Object.fromEntries(SAVED.map(k=>[k,$(k).value]));
+  persist();
+}
+loadRoom();
+for(const k of SAVED) $(k).addEventListener('input',()=>{
+  if(k==='preset' && $('preset').value!=='custom') threshEl.value=presets[$('preset').value];
+  if(k==='thresh') $('preset').value='custom';
+  if(k==='starEvery'){
+    const old=Number(room.settings.starEvery)||Number(defaults.starEvery);
+    room.session.progress=clamp(room.session.progress/old)*Number(starEveryEl.value);
+  }
+  if(['goal','scope'].includes(k) && happy) endHappy();
+  renderName();saveSettings();renderStars();updateControls();
+});
+$('moreBtn').onclick=()=>{updateControls();$('drawer').showModal();};
+$('close').onclick=()=>$('drawer').close();
+
+/* ---------- Audio ---------- */
+let analyser=null, buf=null, db=-100, smoothDb=-100, spaceNoise=false;
+let track,context;
+async function startMic(){
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  try{
+    context=new (window.AudioContext||window.webkitAudioContext)();
+    await context.resume();
+    track=stream.getAudioTracks()[0];
+    analyser=context.createAnalyser();
+    analyser.fftSize=2048;
+    buf=new Float32Array(analyser.fftSize);
+    context.createMediaStreamSource(stream).connect(analyser);
+  }catch(error){stream.getTracks().forEach(t=>t.stop());context?.close();throw error;}
+}
+function readDb(dt){
+  if(analyser){
+    analyser.getFloatTimeDomainData(buf);
+    let sum=0; for(let i=0;i<buf.length;i++) sum+=buf[i]*buf[i];
+    const rms=Math.sqrt(sum/buf.length);
+    db = 20*Math.log10(rms+1e-8);
+  } else db=-90;
+  if(demo && spaceNoise) db = Math.max(db, -12);
+  // fast attack, slower release
+  const a=1-Math.exp(-dt/(db>smoothDb ? 0.04 : 0.18));
+  smoothDb += (db-smoothDb)*a;
+  return smoothDb;
+}
+
+$('go').onclick=async()=>{
+  $('go').disabled=$('demo').disabled=true;
+  try{await startMic();begin();}
+  catch{ $('err').textContent=tr('noMic'); }
+  finally{ $('go').disabled=$('demo').disabled=false; }
+};
+$('demo').onclick=()=>{
+  demo=true;
+  room=createRoom(tr('base'));
+  room.settings={...rooms[current].settings};
+  rooms=[room];current=0;
+  loadRoom();applySeason();renderStars();begin();
+};
+
+let calibration=null;
+$('calib').onclick=()=>{
+  calibration={time:0,samples:[]};
+  updateControls();
+};
+function calibrate(dt,level){
+  calibration.time+=dt;
+  const samples=calibration.samples;
+  samples.push(level);
+  $('calib').textContent=tr('calibrating')+' '+Math.ceil(3-calibration.time);
+  if(calibration.time<3) return;
+  samples.sort((a,b)=>a-b);
+  threshEl.value=Math.round(samples[Math.floor(samples.length/2)]+10);
+  calibration=null;
+  threshEl.dispatchEvent(new Event('input'));
+}
+
+/* ---------- Stars ---------- */
+function score(){return $('scope').value==='total'?room.total:room.session.stars;}
+function renderStars(pop){
+  const stars=score(),goal=+$('goal').value, rw=$('reward').value.trim();
+  const el=$('stars'); el.textContent='';
+  const a=document.createElement('span'); a.textContent=(stars>=goal?'🏆 ':'⭐ ')+stars+' / '+goal;
+  if(pop) a.className='newstar'; el.appendChild(a);
+  if(rw){ const b=document.createElement('small'); b.textContent='🎁 '+rw; el.appendChild(b); }
+  $('starProgress').firstElementChild.style.width=Math.min(100,stars/goal*100)+'%';
+}
+renderStars();
+$('resetStars').onclick=()=>{
+  if(!confirm(tr('resetQ'))) return;
+  if($('scope').value==='total') room.total=0;
+  else room.session.stars=0;
+  room.session.progress=0;
+  if(happy) endHappy();
+  persist();renderStars();updateControls();
+};
+
+/* ---------- Friends: arrive one by one while it stays quiet, run away when it gets loud ---------- */
+const FRIENDS=[
+  {c:'#3cc9b0',d:'#2aa38e',eyes:2,feat:'antenna',rx:44,ry:40},
+  {c:'#ff8fb7',d:'#e46f99',eyes:1,feat:'horns',rx:40,ry:46},
+  {c:'#ffa94d',d:'#e88a2c',eyes:2,feat:'ears',rx:48,ry:38},
+  {c:'#6fcf5a',d:'#52ad40',eyes:3,feat:'none',rx:42,ry:44},
+  {c:'#5aa9ff',d:'#3f88db',eyes:2,feat:'horns',rx:46,ry:42},
+  {c:'#ffd84d',d:'#e0b52a',eyes:1,feat:'antenna',rx:38,ry:40},
+];
+const SLOTS=[ {x:19,y:6,s:1,side:-1},{x:81,y:6,s:1,side:1},
+              {x:7,y:20,s:.85,side:-1},{x:93,y:20,s:.85,side:1},
+              {x:4,y:36,s:.65,side:-1},{x:96,y:36,s:.65,side:1} ];
+function friendSVG(f){
+  const cy=112-f.ry, ey=cy-f.ry*0.12, my=cy+f.ry*0.38;
+  const xs = f.eyes===1?[60]:f.eyes===2?[46,74]:[40,60,80];
+  const er = f.eyes===1?14:f.eyes===2?10:8;
+  let feat='';
+  if(f.feat==='antenna'){ const top=cy-f.ry; feat=`<line x1="60" y1="${top+4}" x2="60" y2="${top-16}" stroke="${f.d}" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="${top-18}" r="6" fill="#ffe08a"/>`; }
+  if(f.feat==='horns'){ const top=cy-f.ry+8; feat=`<path d="M42 ${top} Q44 ${top-22} 52 ${top-2}Z" fill="#ffe08a"/><path d="M78 ${top} Q76 ${top-22} 68 ${top-2}Z" fill="#ffe08a"/>`; }
+  if(f.feat==='ears'){ feat=`<ellipse cx="${60-f.rx+6}" cy="${cy-f.ry+10}" rx="12" ry="18" fill="${f.d}" transform="rotate(-25 ${60-f.rx+6} ${cy-f.ry+10})"/><ellipse cx="${60+f.rx-6}" cy="${cy-f.ry+10}" rx="12" ry="18" fill="${f.d}" transform="rotate(25 ${60+f.rx-6} ${cy-f.ry+10})"/>`; }
+  const open = xs.map(x=>`<circle cx="${x}" cy="${ey}" r="${er}" fill="#fff"/><circle cx="${x}" cy="${ey+1}" r="${er*0.5}" fill="#2a1f5c"/><circle cx="${x+er*0.25}" cy="${ey-er*0.25}" r="${er*0.18}" fill="#fff"/>`).join('');
+  const closed = xs.map(x=>`<path d="M${x-er} ${ey} Q${x} ${ey+er*0.8} ${x+er} ${ey}" stroke="#2a1f5c" stroke-width="3.5" fill="none" stroke-linecap="round"/>`).join('');
+  return `<svg viewBox="0 0 120 120">
+    <ellipse cx="60" cy="116" rx="${f.rx*0.9}" ry="6" fill="#000" opacity=".25"/>
+    <g filter="url(#furSoft)">${feat}
+      <ellipse cx="44" cy="112" rx="12" ry="7" fill="${f.d}"/><ellipse cx="76" cy="112" rx="12" ry="7" fill="${f.d}"/>
+      <ellipse cx="60" cy="${cy}" rx="${f.rx}" ry="${f.ry}" fill="${f.c}"/></g>
+    <ellipse cx="60" cy="${cy+f.ry*0.35}" rx="${f.rx*0.55}" ry="${f.ry*0.45}" fill="#fff" opacity=".28"/>
+    <ellipse cx="${60-f.rx*0.62}" cy="${my-4}" rx="7" ry="4" fill="#ff6f9f" opacity=".45"/>
+    <ellipse cx="${60+f.rx*0.62}" cy="${my-4}" rx="7" ry="4" fill="#ff6f9f" opacity=".45"/>
+    <g class="eo">${open}</g><g class="ec">${closed}</g>
+    <path class="mc" d="M54 ${my} Q60 ${my+5} 66 ${my}" stroke="#2a1f5c" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse class="mo" cx="60" cy="${my+2}" rx="5" ry="7" fill="#5a2140"/>
+  </svg>`;
+}
+const friends=[];   // active friend elements, in arrival order
+function addFriend(){
+  const i=friends.length; if(i>=SLOTS.length) return;
+  const sl=SLOTS[i], f=FRIENDS[i];
+  const el=document.createElement('div'); el.className='friend arriving';
+  el.style.cssText=`--x:${sl.x}%;--y:${sl.y}%;--s:${sl.s};--side:${sl.side};--d:${(-Math.random()*4).toFixed(2)}s`;
+  el.innerHTML=`<div class="inner">${friendSVG(f)}<div class="fz">z</div></div>`;
+  el.querySelector('.inner').addEventListener('animationend',e=>{
+    if(e.animationName==='walkIn'){ el.classList.remove('arriving'); el.classList.add('sleeping'); }
+    if(e.animationName==='runOut') el.remove();
+  });
+  document.body.appendChild(el); friends.push(el);
+  if(reduced.matches) el.className='friend sleeping';
+}
+function scareFriend(){
+  const el=friends.pop(); if(!el) return;
+  if(reduced.matches){el.remove();return;}
+  el.classList.remove('arriving','sleeping'); el.classList.add('leaving');
+}
+let quietAcc=0, scareAcc=1;
+function updateFriends(dt){
+  const every=+friendEveryEl.value;
+  if(wake<0.15){ quietAcc+=dt; if(quietAcc>=every){ quietAcc=0; addFriend(); } }
+  if(wake>0.6){ quietAcc=0; scareAcc+=dt; if(scareAcc>=1.2){ scareAcc=0; scareFriend(); } }
+  else scareAcc=1;
+}
+
+/* ---------- Monster state ---------- */
+let wake=0;            // 0 = deep sleep, 1 = fully awake & grumpy
+let lastT=performance.now();
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+function setLid(lid, sleepPath, open){
+  // open 0..1: lid rect slides up
+  const h = 80*(1-open);
+  lid.setAttribute('height', Math.max(0,h));
+  sleepPath.style.opacity = open<0.08 ? 1 : 0;
+}
+
+let loudFor=0,displayAt=0,saveAt=0,offline=false;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function begin(){
+  started=true;
+  $('start').hidden=true;$('panel').inert=false;$('status').hidden=false;
+  $('sleepBtn').disabled=false;
+  lastT=performance.now();updateControls();requestAnimationFrame(loop);
+}
+function advance(dt,level){
+  const stats=room.session;
+  if(timerOn) dt=Math.min(dt,timerDur-timerT);
+  // Require sustained raw noise so the smoothing tail of a single bang cannot wake the monster.
+  const excess=level-Number(threshEl.value);
+  const grace=+$('grace').value;
+  loudFor=db>+threshEl.value?loudFor+dt:0;
+  if(loudFor>grace && excess>0) wake+=Math.min(dt,loudFor-grace)*Math.min(.85,.08+excess*.035);
+  else if(!loudFor) wake-=dt/+$('recovery').value;
+  wake=clamp(wake);
+  stats.time+=dt;
+  const every=+starEveryEl.value;
+  let reached=false;
+  if(wake<.15){
+    stats.quiet+=dt;
+    stats.progress+=dt;
+    if(stats.progress+1e-7>=every){
+      stats.progress=Math.max(0,stats.progress-every);
+      stats.earned++;stats.stars++;room.total++;
+      reached=score()===+$('goal').value;
+      persist();renderStars(true);popSnore();
+    }
+  }
+  updateFriends(dt);updateFireflies(dt);
+  const finished=updateTimer(dt);
+  if(reached||finished) startHappy(reached?'goalMsg':'done');
+}
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=clamp((now-lastT)/1000,0,.1);lastT=now;
+  const unavailable=!demo && (track.muted||track.readyState==='ended'||context.state!=='running');
+  if(offline!==unavailable){
+    offline=unavailable;calibration=null;loudFor=0;updateControls();
+  }
+  const level=offline?-90:readDb(dt);
+  if(now>=displayAt){
+    displayAt=now+150;
+    const pct=d=>clamp((d+80)/75)*100+'%';
+    $('meterFill').style.width=pct(level);
+    $('meterMark').style.left=pct(+threshEl.value);
+    $('meter').setAttribute('aria-valuenow',Math.round(clamp(level,-80,-5)));
+    if($('drawer').open){
+      $('level').textContent=tr('noise')+' '+Math.round(level)+' dB · '+tr('tol')+' '+threshEl.value+' dB';
+      renderStats();
+    }
+    renderState();
+  }
+  if(offline) return;
+  if(calibration){calibrate(dt,level);return;}
+  if(paused) return;
+  if(!happy) advance(dt,level);
+  if(!happy && now>=saveAt){persist();saveAt=now+5000;}
+  const t=reduced.matches?0:now/1000;
+  if(happy) drawHappy(t);else draw(t);
+}
+
+function draw(t){
+  const w=wake;
+  // eyes: left peeks first, then right
+  const oL=clamp((w-0.12)/0.35), oR=clamp((w-0.28)/0.35);
+  setLid($('lidL'),$('sleepL'),oL); setLid($('lidR'),$('sleepR'),oR);
+
+  // pupils: grow and dart around when awake
+  const dartX = w>0.5 ? Math.sin(t*1.7)*8*clamp((w-0.5)*2) : 0;
+  const ps = lerp(0.85,1.25,clamp((w-0.3)/0.6));
+  [['pupilL',150],['pupilR',250]].forEach(([id,cx])=>{
+    $(id).setAttribute('transform',`translate(${cx+dartX} 204) scale(${ps}) translate(${-cx} -204)`);
+  });
+
+  // brows appear and tilt angry
+  const br=clamp((w-0.55)/0.3);
+  $('browL').setAttribute('opacity',br); $('browR').setAttribute('opacity',br);
+  const tilt=br*16;
+  $('browL').setAttribute('d',`M120 ${150-tilt} Q150 ${140} 178 ${150+tilt*.6}`);
+  $('browR').setAttribute('d',`M222 ${150+tilt*.6} Q250 ${140} 280 ${150-tilt}`);
+
+  // mouth: sleepy smile → open O (yawn) → grumpy wide mouth
+  const m=$('mouth');
+  if(w<0.3){ m.setAttribute('d','M185 262 Q200 272 215 262'); m.setAttribute('fill','none'); $('teeth').setAttribute('opacity',0); }
+  else if(w<0.6){ const r=lerp(6,16,(w-0.3)/0.3);
+    m.setAttribute('d',`M${200-r} 270 a${r} ${r*1.2} 0 1 0 ${2*r} 0 a${r} ${r*1.2} 0 1 0 ${-2*r} 0`); m.setAttribute('fill','#5a2140'); $('teeth').setAttribute('opacity',0); }
+  else { const o=lerp(8,30,clamp((w-0.6)/0.4));
+    m.setAttribute('d',`M170 262 Q200 ${262-6} 230 262 Q200 ${262+o} 170 262Z`); m.setAttribute('fill','#5a2140'); $('teeth').setAttribute('opacity',1); }
+
+  // cheeks blush fades as it wakes
+  $('cheekL').setAttribute('opacity',lerp(.55,.15,w)); $('cheekR').setAttribute('opacity',lerp(.55,.15,w));
+
+  // arms rise when grumpy
+  const arm=clamp((w-0.7)/0.3)*45;
+  $('armL').setAttribute('transform',`rotate(${20+arm} 70 280)`);
+  $('armR').setAttribute('transform',`rotate(${-20-arm} 330 280)`);
+
+  // fur puffs up
+  $('furDisp').setAttribute('scale', lerp(14,30,clamp((w-0.5)*2)));
+
+  // breathing speed
+  $('breath').style.animationDuration = lerp(4.5,1.2,w)+'s';
+
+  // shake when grumpy
+  $('shaker').classList.toggle('shake', w>0.85);
+
+  // Zzz only while sleeping
+  const z=clamp(1-w/0.18);
+  document.querySelectorAll('.zzz').forEach(e=>e.style.setProperty('--zop',z));
+
+  // snore bubble grows towards the next star
+  const sp=clamp(room.session.progress/(+starEveryEl.value)), sr=(6+sp*44)*(1+0.07*Math.sin(t*1.4));
+  snoreAt={cx:216+sr*0.9, cy:266-sr*0.45, r:sr};
+  const sc=$('snoreC'), sh=$('snoreH');
+  sc.setAttribute('cx',snoreAt.cx); sc.setAttribute('cy',snoreAt.cy); sc.setAttribute('r',sr);
+  sh.setAttribute('cx',snoreAt.cx-sr*0.35); sh.setAttribute('cy',snoreAt.cy-sr*0.35); sh.setAttribute('r',Math.max(1.5,sr*0.16));
+  $('snore').style.opacity=clamp(1-w/0.18);
+  $('shaker').classList.remove('dance');
+
+  // Shhh bubble
+  const b=$('bubble');
+  if(w>0.85){ if(!b.classList.contains('on')){ const arr=T[lang].bubble; b.textContent=arr[Math.floor(Math.random()*arr.length)]; } b.classList.add('on'); }
+  else if(w<0.75) b.classList.remove('on');
+
+  // sky: night → day as monster wakes
+  $('daysky').style.opacity=clamp((w-0.25)/0.5);
+  $('sky').style.opacity=1-clamp((w-0.25)/0.5);
+  document.body.classList.toggle('day', w>0.5);
+}
+
+/* ---------- Snore bubble pop ---------- */
+let snoreAt={cx:230,cy:250,r:10};
+function popSnore(){ const g=$('popRing'); g.setAttribute('cx',snoreAt.cx); g.setAttribute('cy',snoreAt.cy); g.setAttribute('r',Math.max(20,snoreAt.r));
+  g.classList.remove('go'); void g.getBoundingClientRect(); g.classList.add('go'); }
+
+/* ---------- Fireflies: gather in the quiet, scatter in the noise ---------- */
+const ffs=[]; let ffAcc=0, ffOut=0;
+function updateFireflies(dt){
+  if(reduced.matches) return;
+  if(wake<0.15){ ffAcc+=dt;
+    if(ffAcc>=5 && ffs.length<24){ ffAcc=0;
+      const e=document.createElement('div'); e.className='ff';
+      e.style.cssText=`--x:${5+Math.random()*90}%;--y:${28+Math.random()*55}%;--dx:${6+Math.random()*6}s;--dy:${4+Math.random()*5}s;--db:${2+Math.random()*3}s`;
+      e.innerHTML='<i></i>'; document.body.appendChild(e); ffs.push(e);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>e.classList.add('on'))); } }
+  else if(wake>0.5){ ffAcc=0; ffOut+=dt;
+    if(ffOut>=0.25){ ffOut=0; const e=ffs.pop(); if(e){ e.classList.remove('on'); setTimeout(()=>e.remove(),1000); } } }
+}
+
+/* ---------- Work timer: the moon crosses the sky ---------- */
+let timerOn=false, timerT=0, timerDur=0;
+function updateTimerBtn(){
+  $('timerBtn').textContent=$('drawerTimer').textContent=tr(timerOn?'stopT':'startT');
+  $('timerMin').disabled=timerOn;
+}
+function resetMoon(){ const m=$('moonWrap'); m.style.left=''; m.style.top=''; $('timeLeft').textContent=''; }
+$('timerBtn').onclick=()=>{ timerOn=!timerOn; timerT=0; timerDur=+$('timerMin').value*60; if(!timerOn) resetMoon(); else updateTimer(0); updateTimerBtn(); };
+function updateTimer(dt){
+  if(!timerOn) return;
+  timerT+=dt; const q=Math.min(1,timerT/timerDur);
+  const m=$('moonWrap'); m.style.left=(3+q*85)+'%'; m.style.top=(22-Math.sin(Math.PI*q)*17)+'%';
+  const left=Math.max(0,Math.ceil(timerDur-timerT));
+  const time=formatTime(left);
+  if($('timeLeft').textContent!==time) $('timeLeft').textContent=time;
+  if(timerT+1e-7>=timerDur){timerOn=false;resetMoon();updateTimerBtn();return true;}
+}
+
+/* ---------- Celebration (timer finished or class goal reached) ---------- */
+let happy=false, happyKey='done';
+let earnedFriends=0;
+function startHappy(key){
+  earnedFriends=friends.length;
+  happy=true; happyKey=key;
+  while(friends.length<SLOTS.length) addFriend();
+  friends.forEach(f=>f.classList.add('party'));
+  const c=$('confetti'); c.textContent='';
+  const cols=['#ffd84d','#ff8fb7','#5be37d','#5aa9ff','#ffa94d','#c9b8ff'];
+  for(let i=0;i<60;i++){ const p=document.createElement('i');
+    p.style.cssText=`left:${Math.random()*100}%;background:${cols[i%6]};animation-duration:${3+Math.random()*3}s;animation-delay:${-Math.random()*6}s`;
+    c.appendChild(p); }
+  $('sleepBtn').classList.add('on');persist();updateControls();
+}
+function endHappy(){
+  happy=false; wake=0; loudFor=0;
+  while(friends.length>earnedFriends) friends.pop().remove();
+  updateControls();
+  friends.forEach(f=>f.classList.remove('party'));
+  $('confetti').textContent=''; $('sleepBtn').classList.remove('on');
+  $('bubble').classList.remove('happy','on'); $('shaker').classList.remove('dance');
+}
+$('sleepBtn').onclick=endHappy;
+function drawHappy(t){
+  setLid($('lidL'),$('sleepL'),1); setLid($('lidR'),$('sleepR'),1);
+  [['pupilL',150],['pupilR',250]].forEach(([id,cx])=>$(id).setAttribute('transform',`translate(${cx} 204) scale(1.15) translate(${-cx} -204)`));
+  $('browL').setAttribute('opacity',0); $('browR').setAttribute('opacity',0);
+  const m=$('mouth'); m.setAttribute('d','M168 256 Q200 302 232 256Z'); m.setAttribute('fill','#5a2140'); $('teeth').setAttribute('opacity',0);
+  $('cheekL').setAttribute('opacity',.75); $('cheekR').setAttribute('opacity',.75);
+  const arm=40+Math.sin(t*7)*18;
+  $('armL').setAttribute('transform',`rotate(${20+arm} 70 280)`); $('armR').setAttribute('transform',`rotate(${-20-arm} 330 280)`);
+  $('furDisp').setAttribute('scale',14);
+  $('breath').style.animationDuration='1.5s';
+  $('shaker').classList.remove('shake'); $('shaker').classList.add('dance');
+  document.querySelectorAll('.zzz').forEach(e=>e.style.setProperty('--zop',0));
+  $('snore').style.opacity=0;
+  const b=$('bubble'); if(b.textContent!==T[lang][happyKey]) b.textContent=T[lang][happyKey]; b.classList.add('on','happy');
+  $('daysky').style.opacity=1; $('sky').style.opacity=0; document.body.classList.add('day');
+}
+
+/* ---------- Seasons ---------- */
+function currentSeason(){ const v=$('seasonSel').value; if(v!=='auto') return v;
+  const m=new Date().getMonth(); return (m<2||m===11)?'winter':m<5?'spring':m<8?'summer':'autumn'; }
+function applySeason(){
+  const s=currentSeason();
+  document.body.classList.remove('s-winter','s-spring','s-summer','s-autumn');
+  if(s!=='none') document.body.classList.add('s-'+s);
+  const c=$('season'); c.textContent='';
+  const glyph={winter:[''],autumn:['🍂','🍁'],spring:['🌸']}[s]; if(!glyph) return;
+  const n=s==='winter'?28:10;
+  for(let i=0;i<n;i++){ const p=document.createElement('i');
+    if(s==='winter') p.className='snow'; else p.textContent=glyph[i%glyph.length];
+    p.style.cssText=`left:${Math.random()*100}%;animation-duration:${10+Math.random()*8}s;animation-delay:${-Math.random()*18}s`;
+    c.appendChild(p); }
+}
+$('seasonSel').addEventListener('input',applySeason); applySeason();
+
+/* ---------- UI: fullscreen, hide panel, test noise ---------- */
+function toggleFS(){ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{}); else document.exitFullscreen?.(); }
+$('fsBtn').onclick=toggleFS;
+function formatTime(seconds){
+  const n=Math.floor(seconds+1e-7);
+  return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+}
+function summary(stats){
+  const percent=stats.time?Math.round(100*stats.quiet/stats.time)+'%':'—';
+  return tr('active')+' '+formatTime(stats.time)+' · '+tr('quiet')+' '+percent+' · '+tr('earned')+' '+stats.earned;
+}
+function renderStats(){
+  const currentSummary=summary(room.session);
+  if($('stats').textContent!==currentSummary) $('stats').textContent=currentSummary;
+  $('previous').textContent=room.previous?tr('previous')+' · '+summary(room.previous):'';
+  const available=timerOn?timerDur-timerT:+$('timerMin').value*60;
+  const max=Math.floor((available+room.session.progress+1e-7)/+starEveryEl.value);
+  $('estimate').textContent=tr('limit')+' · '+max+' ⭐';
+}
+function renderState(){
+  const key=offline?'lost':calibration?'calibrating':paused?'paused':happy?happyKey:wake<.15?'quiet':wake>.85?'awake':'stir';
+  const message=(demo?tr('demoNote')+' · ':'')+tr(key);
+  if($('state').textContent!==message) $('state').textContent=message;
+}
+function updateControls(){
+  updateTimerBtn();renderStats();renderState();
+  $('pause').textContent=$('drawerPause').textContent=tr(paused?'resume':'pause');
+  $('pause').disabled=$('drawerPause').disabled=happy;
+  $('timerBtn').disabled=$('drawerTimer').disabled=happy;
+  $('simulate').disabled=paused||happy;
+  $('calib').disabled=demo||offline||happy||!!calibration;
+  if(!calibration) $('calib').textContent=tr('calib');
+  $('preset').disabled=threshEl.disabled=!!calibration;
+  $('demoWarning').hidden=!demo;
+  $('simulate').hidden=!demo;
+  $('hint').hidden=demo||$('panel').hidden;
+}
+function setPaused(value){
+  paused=value;loudFor=0;simulate(false);lastT=performance.now();
+  document.body.classList.toggle('paused',paused);
+  persist();updateControls();
+}
+$('pause').onclick=$('drawerPause').onclick=()=>setPaused(!paused);
+$('drawerTimer').onclick=()=>$('timerBtn').click();
+function resetScene(){
+  if(happy) endHappy();
+  calibration=null;timerOn=false;timerT=0;resetMoon();
+  friends.splice(0).forEach(f=>f.remove());ffs.splice(0).forEach(f=>f.remove());
+  quietAcc=ffAcc=ffOut=wake=0;scareAcc=1;
+  loadRoom();applySeason();renderStars();draw(0);setPaused(true);
+}
+$('newSession').onclick=()=>{
+  if(!confirm(tr('confirmNew'))) return;
+  room.previous=room.session;room.session=fresh();resetScene();
+};
+function switchRoom(index){
+  current=index;room=rooms[current];$('roomError').textContent='';resetScene();
+}
+$('rooms').onchange=()=>{
+  if(timerOn&&!confirm(tr('switchTimer'))){$('rooms').value=String(current);return;}
+  switchRoom(+$('rooms').value);
+};
+function validName(name){
+  const ok=name && !rooms.some(r=>r.name.toLowerCase()===name.toLowerCase());
+  $('roomError').textContent=ok?'':tr('duplicate');
+  return ok;
+}
+$('addRoom').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('roomName').value.trim();
+  if(!validName(name)||(timerOn&&!confirm(tr('switchTimer')))) return;
+  rooms.push(createRoom(name));$('roomName').value='';switchRoom(rooms.length-1);
+};
+$('rename').onclick=()=>{
+  const name=prompt(tr('rename'),room.name)?.trim().slice(0,24);
+  if(!name||name===room.name||!validName(name)) return;
+  room.name=name;loadRoom();persist();
+};
+let controlPin='';
+$('lock').onclick=()=>{
+  const pin=prompt(tr('pin'));
+  if(pin===null) return;
+  if(!/^\d{4}$/.test(pin)){alert(tr('pin'));return;}
+  controlPin=pin;
+  $('drawer').close();hideControls(true);
+};
+function hideControls(hide){
+  if(!hide && controlPin){
+    const pin=prompt(tr('unlock'));
+    if(pin===null) return;
+    if(pin!==controlPin){alert(tr('wrong'));return;}
+    controlPin='';
+  }
+  $('panel').hidden=hide;$('unlock').hidden=!hide;
+  updateControls();
+  (hide?$('unlock'):$('moreBtn')).focus();
+}
+$('hide').onclick=()=>{$('drawer').close();hideControls(true);};
+$('unlock').onclick=()=>hideControls(false);
+document.addEventListener('keydown',e=>{
+  if(!started||$('drawer').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,select,textarea')) return;
+  if(e.key.toLowerCase()==='f'&&!controlPin) toggleFS();
+  if(e.key.toLowerCase()==='h') hideControls(!$('panel').hidden);
+  if(demo && !controlPin && (e.code==='Space' || (e.key==='Enter' && e.target===$('simulate'))) &&
+     (!e.target.closest('button') || e.target===$('simulate'))){simulate(true);e.preventDefault();}
+});
+function simulate(on){
+  spaceNoise=on;
+  $('simulate').setAttribute('aria-pressed',String(on));
+}
+$('simulate').onpointerdown=e=>{
+  $('simulate').setPointerCapture(e.pointerId);
+  simulate(true);
+};
+$('simulate').onlostpointercapture=()=>simulate(false);
+document.addEventListener('keyup',e=>{if(e.code==='Space'||e.key==='Enter') simulate(false);});
+window.addEventListener('blur',()=>simulate(false));
+applyLang();
+</script>
+</body>
+</html>
