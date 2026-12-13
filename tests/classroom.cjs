@@ -2,7 +2,7 @@
 const { JSDOM } = require('jsdom');
 const assert = require('node:assert/strict');
 const html = require('fs').readFileSync(
-  require('path').join(__dirname, '../monstro-do-silencio.html'),
+  require('path').join(__dirname, '../index.html'),
   'utf8',
 );
 function boot(test, saved) {
