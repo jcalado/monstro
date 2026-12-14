@@ -8,7 +8,6 @@
   :root{
     --night1:#1b1f4b; --night2:#2d2a6e;
     --day1:#8fd3ff; --day2:#ffe7a8;
-    --fur:#8a6cf0; --fur-dark:#6a4fd6; --belly:#c9b8ff;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;font-family:'Baloo 2',system-ui,sans-serif;color:#fff}
@@ -31,9 +30,9 @@
 
   .zzz{position:absolute;font-weight:800;color:#d9d2ff;opacity:0;pointer-events:none;
        text-shadow:0 2px 8px rgba(0,0,0,.3);animation:float 3.6s infinite ease-out}
-  .zzz:nth-child(1){left:68%;top:18%;font-size:clamp(20px,4vmin,44px);animation-delay:0s}
-  .zzz:nth-child(2){left:74%;top:12%;font-size:clamp(26px,5vmin,56px);animation-delay:1.2s}
-  .zzz:nth-child(3){left:80%;top:6%;font-size:clamp(32px,6vmin,68px);animation-delay:2.4s}
+  .zzz:nth-child(1){left:41%;top:20%;font-size:clamp(20px,4vmin,44px);animation-delay:0s}
+  .zzz:nth-child(2){left:47%;top:12%;font-size:clamp(26px,5vmin,56px);animation-delay:1.2s}
+  .zzz:nth-child(3){left:54%;top:3%;font-size:clamp(32px,6vmin,68px);animation-delay:2.4s}
   @keyframes float{0%{opacity:0;transform:translate(0,20px) rotate(-10deg)}
     20%{opacity:var(--zop,1)}100%{opacity:0;transform:translate(40px,-60px) rotate(10deg)}}
 
@@ -61,13 +60,16 @@
   #start button{font-size:24px;padding:12px 28px}
   #err{color:#ff9aae;max-width:560px}
   /* hills the friends sit on */
-  .hill{position:fixed;bottom:-30vh;width:70vw;height:75vh;border-radius:50%;pointer-events:none;
+  .hill{position:fixed;bottom:-30vh;width:70vw;height:max(75vh,calc(30vh + var(--floor,0px) + 35vmin));border-radius:50%;pointer-events:none;
     background:radial-gradient(ellipse at 50% 30%,#3b3488,#251f5e);transition:background 1.2s}
   #hillL{left:-38vw} #hillR{right:-38vw}
   body.day .hill{background:radial-gradient(ellipse at 50% 30%,#8fd67a,#5fae55)}
 
   /* friends */
-  .friend{position:fixed;width:calc(17vmin * var(--s));aspect-ratio:1/1;left:var(--x);bottom:var(--y);
+  .friend{position:fixed;width:calc(17vmin * var(--s));aspect-ratio:1/1;
+    --edge:calc(9vmin * var(--s));
+    left:clamp(var(--edge),var(--x),100% - var(--edge));
+    bottom:max(var(--y),calc(var(--floor,0px) + var(--row) * 14vmin));
     transform:translateX(-50%);pointer-events:none;z-index:2}
   .friend .inner{width:100%;height:100%}
   .friend svg{width:100%;height:100%;overflow:visible;transform-origin:50% 95%}
@@ -79,12 +81,17 @@
   @keyframes walkIn{from{transform:translateX(calc(var(--side) * 60vw))}to{transform:translateX(0)}}
   @keyframes runOut{from{transform:translateX(0)}to{transform:translateX(calc(var(--side) * 70vw))}}
   @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10%) rotate(3deg)}}
-  .friend .eo,.friend .mo{display:none} .friend .ec,.friend .mc{display:inline}
-  .friend.arriving .eo,.friend.leaving .eo,.friend.leaving .mo{display:inline}
-  .friend.arriving .ec,.friend.leaving .ec,.friend.leaving .mc{display:none}
+  .friend .ec,.friend .mo,.friend .grin,.friend.leaving .mc{display:none}
+  .friend.leaving .mo{display:inline}
+  .friend.sleeping:not(.party) .rest{
+    transform:translateY(var(--drop,7px)) rotate(calc(var(--side) * var(--tilt,62deg))) scale(var(--size,.9));
+  }
+  .friend .rest{transform-origin:60px 70px;transition:transform .18s ease-out}
+  .friend.sleeping:not(.party) .shut .eo{display:none}
+  .friend.sleeping:not(.party) .shut .ec{display:inline}
   .friend .fz{position:absolute;right:-5%;top:-5%;font-weight:800;color:#d9d2ff;font-size:calc(5vmin * var(--s));
     opacity:0;animation:float 3.6s infinite ease-out;animation-delay:var(--d)}
-  .friend.sleeping .fz{--zop:1}
+  .friend.sleeping .fz{--zop:var(--snoring,1)}
   .friend:not(.sleeping) .fz{display:none}
 
   #hint{position:fixed;top:10px;left:50%;transform:translateX(-50%);font-size:13px;opacity:.55;transition:opacity .5s}
@@ -126,7 +133,7 @@
   #bubble.happy{left:50%;top:-8%;color:#2a8f4e;transform:translateX(-50%) rotate(-3deg);font-size:clamp(24px,6vmin,68px)}
   #bubble.happy::after{left:45%}
   .friend.party svg{animation:bob .4s infinite ease-in-out}
-  .friend.party .eo,.friend.party .mo{display:inline}
+  .friend.party .grin{display:inline}
   .friend.party .ec,.friend.party .mc,.friend.party .fz{display:none}
   #confetti{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
   #confetti i{position:absolute;top:-4vh;width:12px;height:18px;border-radius:3px;animation:fall linear infinite}
@@ -216,6 +223,50 @@
     #season,#confetti,.ff{display:none}
     .zzz{opacity:var(--zop,1)}
   }
+  /* Skin colours belong to the coat. Fabric, skin markings and props
+     keep their own colours even when the class changes its palette. */
+  #monster{
+    --light:#eadcff;--pile:#c2a4ff;--fur:#9466e0;--shade:#6039a7;--deep:#392267;
+    --bounce:#f1abff;--brow:#56328f;
+    --mouth-y:-18px;--iris-size:1;--arm-paint:url(#paw);
+  }
+  #monster[data-color="105"]{
+    --light:#ffe4ec;--pile:#ffaec7;--fur:#ef709f;--shade:#b03b78;--deep:#69274f;
+    --bounce:#ffcca9;--brow:#8b325c;
+  }
+  #monster[data-color="-100"]{
+    --light:#defef3;--pile:#89ead7;--fur:#3ac4b2;--shade:#15788d;--deep:#214567;
+    --bounce:#afffc7;--brow:#18566d;
+  }
+  /* Custom properties also reach nested SVG instances inside <use>. */
+  [data-skin="plush"]{--show-plush:inline}
+  [data-skin="classic"]{--show-classic:inline}
+  [data-skin="kawaii"]{--show-kawaii:inline;--outline:#5a386f}
+  [data-skin="reader"]{--show-reader:inline}
+  .plush{display:var(--show-plush,none)}
+  .classic{display:var(--show-classic,none)}
+  .kawaii{display:var(--show-kawaii,none)}
+  .reader{display:var(--show-reader,none)}
+  .foot,.mitten{stroke:var(--outline,none);stroke-width:4}
+  .rim{stroke:var(--outline,url(#edge));stroke-width:2}
+  #voice,#snoreWrap{transform:translateY(var(--mouth-y))}
+  .iris{transform:scale(var(--iris-size))}
+  #browL,#browR{stroke:var(--brow)}
+  .s-winter #starPatch{transform:translate(200px,294px) scale(.66)}
+  .s-winter #heartPatch{transform:translate(200px,294px) scale(1.5)}
+  [data-skin="classic"] #monster{--mouth-y:0px;--iris-size:.88}
+  [data-skin="classic"] #bodyPaint{fill:url(#wild)}
+  [data-skin="classic"] #blush{transform:translateY(12px)}
+  [data-skin="classic"] #pelt{transform-origin:200px 250px;transform:scale(var(--puff,1))}
+  [data-skin="kawaii"] #monster{--mouth-y:-19px;--iris-size:1.13;--arm-paint:url(#mochi)}
+  [data-skin="kawaii"] #bodyPaint{fill:url(#mochi)}
+  [data-skin="kawaii"] .rim{stroke-width:4.5}
+  [data-skin="kawaii"] #teeth{display:none}
+  [data-skin="reader"] #monster{--mouth-y:-7px}
+  [data-skin="reader"] .zzz{margin-left:12%;margin-top:-4%}
+  [data-skin="reader"] #bodyPaint{fill:url(#dusk)}
+  [data-skin="reader"] #blush{transform:translateY(6px)}
+  [data-skin="reader"] .mittens{display:none}
 </style>
 </head>
 <body>
@@ -230,97 +281,431 @@
     <div id="bubble">Shhh!</div>
     <svg aria-hidden="true" id="monster" viewBox="0 0 400 420" aria-label="Monstro peludo">
       <defs>
-        <filter id="fur" x="-20%" y="-20%" width="140%" height="140%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="4" result="n"/>
-          <feDisplacementMap id="furDisp" in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/>
-        </filter>
-        <filter id="furSoft" x="-20%" y="-20%" width="140%" height="140%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="2" seed="9" result="n"/>
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="8" xChannelSelector="R" yChannelSelector="G"/>
-        </filter>
-        <clipPath id="clipL"><circle cx="150" cy="200" r="34"/></clipPath>
-        <clipPath id="clipR"><circle cx="250" cy="200" r="34"/></clipPath>
-        <radialGradient id="bodyGrad" cx="45%" cy="35%" r="70%">
-          <stop offset="0%" stop-color="#a68cff"/><stop offset="100%" stop-color="#6a4fd6"/>
-        </radialGradient>
-      </defs>
+        <clipPath id="clipL"><ellipse id="lidL" cx="150" cy="200" rx="34" ry="0"/></clipPath>
+        <clipPath id="clipR"><ellipse id="lidR" cx="250" cy="200" rx="34" ry="0"/></clipPath>
 
-      <ellipse cx="200" cy="395" rx="140" ry="16" fill="#000" opacity=".25"/>
+        <!-- A shared light source for the different coat materials. -->
+        <radialGradient id="velvet" fx=".34" fy=".19" r=".53">
+          <stop stop-color="var(--light)"/><stop offset=".48" stop-color="var(--pile)"/>
+          <stop offset=".81" stop-color="var(--fur)"/><stop offset="1" stop-color="var(--shade)"/>
+        </radialGradient>
+        <radialGradient id="mochi" href="#velvet">
+          <stop stop-color="#fffaff"/><stop offset=".48" stop-color="var(--light)"/>
+          <stop offset=".79" stop-color="var(--pile)"/><stop offset="1" stop-color="var(--fur)"/>
+        </radialGradient>
+        <radialGradient id="wild" href="#velvet">
+          <stop stop-color="var(--pile)"/><stop offset=".62" stop-color="var(--fur)"/>
+          <stop offset=".94" stop-color="var(--shade)"/><stop offset="1" stop-color="var(--deep)"/>
+        </radialGradient>
+        <radialGradient id="dusk" href="#velvet">
+          <stop stop-color="var(--pile)"/><stop offset=".33" stop-color="var(--fur)"/>
+          <stop offset=".78" stop-color="var(--shade)"/><stop offset="1" stop-color="var(--deep)"/>
+        </radialGradient>
+        <radialGradient id="rim" r=".51">
+          <stop offset=".77" stop-color="var(--bounce)" stop-opacity="0"/>
+          <stop offset=".95" stop-color="var(--bounce)" stop-opacity=".2"/>
+          <stop offset="1" stop-color="var(--light)" stop-opacity=".6"/>
+        </radialGradient>
+        <pattern id="knit" width="14" height="11" patternUnits="userSpaceOnUse">
+          <path d="M2 3 L4 6 6 3 M9 7 L11 10 13 7" fill="none" stroke="var(--deep)" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M2 1 L4 4 6 1 M9 5 L11 8 13 5" fill="none" stroke="#fff9ee" stroke-width="2" stroke-linecap="round"/>
+        </pattern>
+        <linearGradient id="edge" x2=".28" y2="1">
+          <stop stop-color="#fff7ef"/><stop offset=".32" stop-color="var(--light)"/>
+          <stop offset=".8" stop-color="var(--shade)"/><stop offset="1" stop-color="var(--deep)"/>
+        </linearGradient>
+        <radialGradient id="paw" cx=".42" cy=".34" r=".67">
+          <stop stop-color="var(--light)"/><stop offset=".45" stop-color="var(--pile)"/>
+          <stop offset=".8" stop-color="var(--fur)"/><stop offset="1" stop-color="var(--shade)"/>
+        </radialGradient>
+        <linearGradient id="sole" x2=".15" y2="1">
+          <stop stop-color="var(--deep)"/><stop offset=".65" stop-color="var(--shade)"/>
+          <stop offset=".91" stop-color="var(--fur)"/><stop offset="1" stop-color="var(--pile)"/>
+        </linearGradient>
+        <radialGradient id="cream" fx=".38" fy=".25" r=".53">
+          <stop stop-color="#fffef2"/><stop offset=".62" stop-color="#fff2df"/>
+          <stop offset=".9" stop-color="#ffdcce"/><stop offset="1" stop-color="#edb8c2"/>
+        </radialGradient>
+        <linearGradient id="gold" x2=".28" y2="1">
+          <stop stop-color="#fff9af"/><stop offset=".46" stop-color="#ffdc5d"/>
+          <stop offset=".78" stop-color="#ffb331"/><stop offset="1" stop-color="#ee7e34"/>
+        </linearGradient>
+        <radialGradient id="berry" fx=".35" fy=".22" r=".55">
+          <stop stop-color="#ffc0cc"/><stop offset=".54" stop-color="#ff739e"/>
+          <stop offset=".91" stop-color="#e83c77"/><stop offset="1" stop-color="#b82768"/>
+        </radialGradient>
+        <linearGradient id="lining" x2=".15" y2="1">
+          <stop stop-color="#c95497"/><stop offset=".52" stop-color="#ff9fb7"/>
+          <stop offset="1" stop-color="#ffe4c7"/>
+        </linearGradient>
+        <radialGradient id="rosy">
+          <stop stop-color="#ff7397"/><stop offset=".55" stop-color="#ff8fad" stop-opacity=".85"/>
+          <stop offset="1" stop-color="#ff9bac" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="shade">
+          <stop stop-color="#271246" stop-opacity=".6"/><stop offset="1" stop-color="#32104d" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="satin" cx=".24" cy=".36" r=".7">
+          <stop stop-color="#fffaff"/><stop offset=".5" stop-color="#cccfff"/><stop offset="1" stop-color="#7c78c7"/>
+        </radialGradient>
+        <radialGradient id="glass" cx=".5" cy=".5" r=".5" fx=".37" fy=".24">
+          <stop stop-color="#fff"/><stop offset=".73" stop-color="#fffafc"/>
+          <stop offset="1" stop-color="#d7ccf0"/>
+        </radialGradient>
+        <linearGradient id="irisInk" x2=".2" y2="1">
+          <stop stop-color="#221332"/><stop offset=".62" stop-color="#362052"/>
+          <stop offset="1" stop-color="#8959b1"/>
+        </linearGradient>
+        <linearGradient id="yawn" x2="0" y2="1">
+          <stop stop-color="#31142e"/><stop offset=".58" stop-color="#782650"/>
+          <stop offset=".61" stop-color="#ff7794"/><stop offset="1" stop-color="#ffb19b"/>
+        </linearGradient>
+        <radialGradient id="bubbleLight" fx=".38" fy=".32">
+          <stop stop-color="#fff" stop-opacity=".48"/><stop offset=".46" stop-color="#adf1ff" stop-opacity=".12"/>
+          <stop offset=".82" stop-color="#b3defc" stop-opacity=".45"/><stop offset="1" stop-color="#e3fbff" stop-opacity=".9"/>
+        </radialGradient>
+
+        <!-- Small sewn and enamel details shared by the cast. -->
+        <path id="glint" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10" fill="#fffdf2"/>
+        <g id="love">
+          <path d="M0 10 C-23 -3 -7 -17 0 -7 C7 -17 23 -3 0 10Z" fill="url(#berry)" stroke="#d43b73" stroke-width="1.2"/>
+          <path d="M-8 -3 Q-7 -7 -4 -6" fill="none" stroke="#fff1ea" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <path id="starShape" d="M-4 -22 Q0 -30 4 -22 L10 -11 23 -9 Q31 -8 25 -2 L16 7 18 20 Q19 27 13 24 L0 17 -13 24 Q-19 27 -18 20 L-16 7 -25 -2 Q-31 -8 -23 -9 L-10 -11Z"/>
+        <g id="starBadge" stroke-linejoin="round">
+          <use href="#starShape" y="3" fill="#c46149" opacity=".52" stroke="#d87a54" stroke-width="3"/>
+          <use href="#starShape" fill="url(#gold)" stroke="#faa142" stroke-width="2.5"/>
+          <path d="M-21 -5 L-8 -7 -1 -20" stroke="#fffed1" stroke-width="3" stroke-linecap="round" fill="none"/>
+        </g>
+        <g id="tuft">
+          <path fill="var(--shade)" opacity=".32" d="M155 103 Q168 133 203 116 Q234 124 248 95 Q207 83 155 103Z"/>
+          <path fill="url(#paw)" d="M153 103 Q138 59 184 86 C188 53 239 47 217 85 Q258 61 243 100 Q229 112 209 102 Q175 122 153 103Z"/>
+          <path fill="none" stroke="#fff8f4" stroke-width="4" stroke-linecap="round" opacity=".7" d="M155 89 Q158 80 173 86 M191 80 Q198 65 212 65 M228 85 Q239 80 242 86"/>
+        </g>
+        <g id="plushEar">
+          <path d="M95 160 C66 123 61 49 90 49 Q122 45 163 106Z" fill="url(#paw)" stroke="url(#edge)" stroke-width="2.5"/>
+          <path d="M104 137 Q85 122 87 81 Q91 55 146 110Z" fill="url(#lining)" stroke="#fff0eb" stroke-width="3"/>
+          <path d="M82 116 Q65 32 114 68" fill="none" stroke="var(--shade)" stroke-dasharray="4 6" stroke-linecap="round" stroke-width="2.4" opacity=".55"/>
+        </g>
+        <g id="bunnyEar" transform="rotate(-22 130 118)">
+          <path d="M101 146 C91 100 74 9 124 9 C171 9 182 81 149 146Z" fill="url(#mochi)" stroke="#5a386f" stroke-width="4.5"/>
+          <path d="M114 123 Q92 31 125 29 Q156 29 138 123Z" fill="url(#lining)"/>
+          <path d="M103 35 Q114 11 133 21" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="6"/>
+          <ellipse cx="124" cy="65" rx="8" ry="15" fill="#ffdfeb" opacity=".64"/>
+        </g>
+        <g id="ribbon">
+          <path d="M-7 -3 C-47 -50 -55 -13 -45 15 Q-39 35 -7 10 M7 -3 C47 -50 55 -13 45 15 Q39 35 7 10" fill="#57284e" opacity=".3" transform="translate(0 5)"/>
+          <path d="M-7 -3 C-47 -50 -55 -13 -45 15 Q-39 35 -7 10 M7 -3 C47 -50 55 -13 45 15 Q39 35 7 10" fill="url(#berry)" stroke="#7e315f" stroke-width="3.6"/>
+          <path d="M-7 0 Q-39 -15 -31 2 L-9 5 M7 0 Q39 -15 31 2 L9 5" fill="#bb2d63" opacity=".72"/>
+          <path d="M-41 -8 Q-40 -20 -30 -13 M30 -13 Q40 -20 41 -8" stroke="#ffe8ec" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <circle r="14" fill="url(#gold)" stroke="#8a365b" stroke-width="3"/>
+          <use href="#love" transform="scale(.68)"/>
+        </g>
+        <g id="owlEar">
+          <path d="M66 224 Q15 173 46 100 Q52 88 64 101 L150 159Z" fill="url(#dusk)" stroke="url(#edge)" stroke-width="2.5"/>
+          <path d="M69 188 Q44 158 57 118 L114 163Z" fill="url(#lining)"/>
+          <path d="M65 190 Q43 165 44 150 L64 162 56 142 Q76 149 88 175Z" fill="url(#cream)"/>
+        </g>
+        <g id="horn">
+          <path d="M-15 0 Q-23 -19 -9 -43 Q-5 -50 -2 -40 Q1 -24 15 -7 Q21 3 2 5 Q-11 6 -15 0Z" fill="url(#gold)" stroke="#c87945" stroke-width="2"/>
+          <path d="M-16 -23 Q-8 -18 1 -26 M-16 -11 Q-6 -5 9 -15" fill="none" stroke="#f4974c" stroke-width="5"/>
+          <path d="M-12 -17 L-11 -23 M-9 -30 L-7 -35" stroke="#fff8c7" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g id="foot">
+          <path class="foot" d="M90 374 Q100 345 143 351 Q179 355 181 385 C179 405 78 407 90 374Z" fill="url(#sole)"/>
+          <path d="M104 388 q0 -6 5 -10 M119 391 q0 -6 5 -10" fill="none" stroke="var(--deep)" stroke-linecap="round" stroke-width="3" opacity=".55"/>
+          <path d="M96 386 Q99 393 119 393" stroke="var(--light)" stroke-linecap="round" stroke-width="3.5" opacity=".55" fill="none"/>
+        </g>
+        <g id="flipper">
+          <ellipse cx="79" cy="289" rx="38" ry="51" fill="url(#shade)" opacity=".73"/>
+          <path class="mitten" d="M93 258 C79 216 45 236 40 280 C35 333 85 343 96 298 Q101 278 93 258Z" fill="var(--arm-paint)"/>
+          <path d="M53 264 Q58 249 70 245" fill="none" stroke="#fff9f9" opacity=".42" stroke-linecap="round" stroke-width="5"/>
+          <path class="plush" d="M80 246 Q101 275 81 313" fill="none" stroke="var(--shade)" stroke-dasharray="3 6" stroke-width="2.4" stroke-linecap="round" opacity=".56"/>
+          <path d="M57 321 q-3 -8 0 -13 M71 323 q-4 -6 -2 -13" stroke="var(--shade)" opacity=".53" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+        </g>
+        <g id="pupil">
+          <circle r="21" fill="url(#irisInk)" stroke="#331f4d" stroke-width="1.8"/>
+          <circle cy="-3" r="13" fill="#1d1432"/>
+          <path d="M-11 12 Q0 21 11 12 Q2 15 -11 12" fill="#e1aeff"/>
+          <circle cx="-7" cy="-8" r="6.1" fill="#fff"/>
+          <circle cx="7" cy="5" r="2.9" fill="#fff7db"/>
+          <use class="kawaii" href="#glint" transform="translate(9 -6) scale(.55)"/>
+        </g>
+        <g id="lash">
+          <path d="M120 210 Q149 234 180 210" stroke="#fff7eb" opacity=".46" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M118 201 C132 212 157 218 178 203 Q184 201 182 207 C167 224 134 225 118 207 Q114 200 118 201Z" fill="#321d50"/>
+          <path class="kawaii" d="M129 210 Q114 214 112 203 Q117 209 129 205 M140 214 Q124 222 121 213 L139 210" fill="#321d50"/>
+        </g>
+        <g id="blushSpot">
+          <ellipse rx="34" ry="21" fill="url(#rosy)"/>
+          <g class="kawaii" fill="none" stroke="#fff8ef" stroke-width="4" stroke-linecap="round">
+            <path d="M-10 -4 l-4 8 M2 -4 l-4 8 M14 -4 l-4 8"/>
+          </g>
+          <g class="plush" fill="#fff4e5"><circle cx="-8" cy="-2" r="3"/><circle cx="1" cy="4" r="2.6"/><circle cx="7" cy="-4" r="2"/></g>
+        </g>
+        <g id="spectacle">
+          <circle r="42" cy="3" stroke="#57315a" stroke-width="9" fill="#a3eaf5" fill-opacity=".08" stroke-opacity=".23"/>
+          <circle r="42" stroke="#3b2043" stroke-width="7" fill="none"/>
+          <path d="M-39 14 A42 42 0 0 0 39 14" stroke="#9e5462" stroke-width="3" fill="none"/>
+          <path d="M-31 -13 Q-24 -30 -6 -32 M3 -32 l4 1" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/>
+        </g>
+        <path id="feather" d="M-10 -6 Q0 2 10 -6 Q7 5 0 8 Q-7 5 -10 -6Z"/>
+        <linearGradient id="locks" x2=".28" y2="1">
+          <stop stop-color="var(--light)"/><stop offset=".35" stop-color="var(--pile)"/>
+          <stop offset=".76" stop-color="var(--fur)"/><stop offset="1" stop-color="var(--shade)"/>
+        </linearGradient>
+        <linearGradient id="wool" x2=".95" y2=".38">
+          <stop stop-color="#ab204c"/><stop offset=".35" stop-color="#ff6965"/>
+          <stop offset=".69" stop-color="#ec385b"/><stop offset="1" stop-color="#961c58"/>
+        </linearGradient>
+        <linearGradient id="straw" x2=".28" y2="1">
+          <stop stop-color="#fff5b4"/><stop offset=".65" stop-color="#f8c575"/><stop offset="1" stop-color="#c07043"/>
+        </linearGradient>
+        <linearGradient id="page" x2="1" y2="0">
+          <stop stop-color="#e8b87c"/><stop offset=".22" stop-color="#fff9cd"/>
+          <stop offset=".5" stop-color="#d7a07d"/><stop offset=".78" stop-color="#fff9cd"/><stop offset="1" stop-color="#e8b87c"/>
+        </linearGradient>
+        <linearGradient id="binding" x2="1" y2=".08">
+          <stop stop-color="#13516f"/><stop offset=".32" stop-color="#229d9c"/>
+          <stop offset=".49" stop-color="#0e5969"/><stop offset=".51" stop-color="#29a49e"/>
+          <stop offset="1" stop-color="#105772"/>
+        </linearGradient>
+        <g id="book">
+          <path fill="#183051" d="M99 304 Q152 289 200 312 Q248 289 301 304 L291 383 Q242 378 200 401 Q158 378 109 383Z"/>
+          <path fill="url(#page)" d="M108 296 Q166 284 200 310 Q234 284 292 296 L287 316 200 333 113 316Z"/>
+          <path d="M116 300 Q165 292 200 315 Q235 292 284 300 M116 305 Q165 298 200 320 Q235 298 284 305" stroke="#bc8652" stroke-width="1.5" opacity=".62" fill="none"/>
+          <path fill="url(#binding)" stroke="#154058" stroke-width="3.5" d="M101 307 Q150 300 200 323 Q250 300 299 307 L290 380 Q246 376 200 396 Q154 376 110 380Z"/>
+          <path d="M114 314 Q156 310 188 326 L188 382 Q157 370 120 372Z M286 314 Q244 310 212 326 L212 382 Q243 370 280 372Z" stroke="#ffc971" stroke-width="1.6" fill="none"/>
+          <path stroke="#113e58" stroke-width="6" d="M200 323V395"/>
+          <path stroke="#ffda91" stroke-width="3" d="M196 335h8 M196 383h8"/>
+          <path fill="url(#gold)" d="M247 324 a21 21 0 1 0 17 31 Q234 359 247 324"/>
+          <use href="#glint" x="257" y="338"/><use href="#glint" transform="translate(222 364) scale(.5)"/>
+          <path fill="#812951" opacity=".5" d="M140 308 L155 308 157 355 149 346 139 354Z"/>
+          <path fill="url(#wool)" d="M135 304 L152 304 152 351 144 343 135 350Z"/>
+          <use href="#glint" transform="translate(144 319) scale(.6)"/>
+        </g>
+        <g id="grip">
+          <ellipse cx="106" cy="348" rx="38" ry="33" fill="url(#shade)"/>
+          <path fill="url(#paw)" d="M71 333 Q75 320 97 319 Q133 316 123 334 Q136 340 126 351 Q127 368 100 367 Q65 365 71 333Z"/>
+          <path stroke="var(--shade)" stroke-linecap="round" stroke-width="3.4" fill="none" d="M123 334 Q114 337 103 334 M126 351 Q116 354 103 351"/>
+          <path stroke="#fff9fc" opacity=".55" stroke-linecap="round" stroke-width="4" fill="none" d="M84 329 Q89 325 99 325"/>
+        </g>
+        <!-- The friends share lighting but retain their own coat colours. -->
+        <radialGradient id="toyLight" fx=".33" fy=".18" r=".51">
+          <stop stop-color="#fffdec" stop-opacity=".76"/><stop offset=".46" stop-color="#fff" stop-opacity=".08"/>
+          <stop offset=".62" stop-color="#652371" stop-opacity="0"/><stop offset=".94" stop-color="#41105e" stop-opacity=".42"/>
+          <stop offset="1" stop-color="#4c235c" stop-opacity=".24"/>
+        </radialGradient>
+        <g id="bead"><circle r="1"/><circle r="1" fill="url(#toyLight)"/></g>
+        <g id="bud">
+          <path d="M60 4 Q58 -11 69 -17" stroke="inherit" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <circle cx="69" cy="-17" r="7" stroke="none" fill="url(#gold)"/>
+          <circle cx="67" cy="-19" r="2.5" stroke="none" fill="#ffffe1"/>
+        </g>
+        <g id="littleTuft">
+          <path d="M-14 3 Q-19 -9 -5 -4 Q3 -16 6 -4 Q18 -9 14 4 Q3 10 -14 3Z"/>
+          <path d="M-14 3 Q-19 -9 -5 -4 Q3 -16 6 -4 Q18 -9 14 4 Q3 10 -14 3Z" fill="url(#toyLight)"/>
+        </g>
+        <g id="littleEar">
+          <use href="#bead" transform="scale(13 20)"/>
+          <ellipse rx="7" ry="13" cy="3" fill="url(#lining)"/>
+        </g>
+      </defs>
+      <ellipse cx="198" cy="394" rx="180" ry="20" fill="url(#shade)"/>
+      <g id="pillow">
+        <path d="M19 319 Q8 294 34 301 Q106 283 196 326 Q226 325 214 349 L208 378 Q219 407 188 397 Q98 411 26 381 Q1 386 13 359Z" fill="url(#satin)"/>
+        <path d="M19 319 Q8 294 34 301 Q106 283 196 326 Q226 325 214 349 Q190 395 105 376 Q38 369 13 359Z" fill="url(#satin)" stroke="#f6efff" stroke-width="2"/>
+        <path d="M26 367 Q105 393 184 389" stroke="#efe7ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 7" fill="none"/>
+        <path d="M20 305 L35 318 17 314 M14 354 L35 348 16 350 M19 375 L41 366 25 376" fill="#7373c0" opacity=".45"/>
+        <ellipse cx="119" cy="346" rx="88" ry="38" transform="rotate(18 119 346)" fill="url(#shade)"/>
+        <use href="#starBadge" transform="translate(40 337) rotate(-12) scale(.5)"/>
+        <use href="#glint" transform="translate(64 353) scale(.74)"/>
+        <use href="#glint" transform="translate(57 318) scale(.55)"/>
+      </g>
       <g id="shaker">
       <g id="breath">
-        <!-- ears / tufts -->
-        <g filter="url(#fur)">
-          <path d="M110 120 Q90 50 135 70 Q150 95 150 120Z" fill="#7a5ee6"/>
-          <path d="M290 120 Q310 50 265 70 Q250 95 250 120Z" fill="#7a5ee6"/>
-          <!-- feet -->
-          <ellipse cx="135" cy="375" rx="45" ry="24" fill="#6a4fd6"/>
-          <ellipse cx="265" cy="375" rx="45" ry="24" fill="#6a4fd6"/>
-          <!-- body -->
-          <path id="bodyPath" d="M200 85 C300 85 345 170 345 260 C345 340 290 385 200 385 C110 385 55 340 55 260 C55 170 100 85 200 85Z" fill="url(#bodyGrad)"/>
-          <!-- arms -->
-          <ellipse id="armL" cx="70" cy="280" rx="26" ry="46" fill="#7a5ee6" transform="rotate(20 70 280)"/>
-          <ellipse id="armR" cx="330" cy="280" rx="26" ry="46" fill="#7a5ee6" transform="rotate(-20 330 280)"/>
-        </g>
-        <!-- belly -->
-        <ellipse cx="200" cy="305" rx="88" ry="68" fill="#c9b8ff" filter="url(#furSoft)" opacity=".9"/>
-        <!-- tiny horns -->
-        <path d="M168 92 Q172 66 182 88Z" fill="#ffe08a"/>
-        <path d="M232 92 Q228 66 218 88Z" fill="#ffe08a"/>
-
-        <!-- cheeks -->
-        <ellipse id="cheekL" cx="118" cy="252" rx="20" ry="11" fill="#ff8fb7" opacity=".55"/>
-        <ellipse id="cheekR" cx="282" cy="252" rx="20" ry="11" fill="#ff8fb7" opacity=".55"/>
-
-        <!-- eyes -->
-        <g id="eyeL">
-          <g clip-path="url(#clipL)">
-            <circle cx="150" cy="200" r="34" fill="#fff"/>
-            <g id="pupilL"><circle cx="150" cy="204" r="16" fill="#2a1f5c"/><circle cx="156" cy="197" r="5" fill="#fff"/></g>
-            <rect id="lidL" x="110" y="160" width="80" height="80" fill="#8f74f2"/>
+      <g id="pose">
+        <g id="coat">
+          <g class="kawaii"><use href="#bunnyEar"/><use href="#bunnyEar" transform="translate(400) scale(-1 1)"/></g>
+          <g class="plush"><use href="#plushEar"/><use href="#plushEar" transform="translate(400) scale(-1 1)"/></g>
+          <g class="classic">
+            <use href="#horn" transform="translate(121 111) rotate(-25) scale(1.3)"/>
+            <use href="#horn" transform="translate(279 111) rotate(25) scale(-1.3 1.3)"/>
           </g>
-          <path id="sleepL" d="M120 204 Q150 226 180 204" stroke="#2a1f5c" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <g class="reader"><use href="#owlEar"/><use href="#owlEar" transform="translate(400) scale(-1 1)"/></g>
+          <use href="#foot"/><use href="#foot" transform="translate(400) scale(-1 1)"/>
+          <g id="pelt">
+            <g id="bodyPaint" fill="url(#velvet)">
+              <path id="bodyPath" d="M200 85 C300 85 345 170 345 260 C345 340 290 385 200 385 C110 385 55 340 55 260 C55 170 100 85 200 85Z"/>
+            </g>
+            <use class="plush" href="#bodyPath" fill="url(#knit)" opacity=".085"/>
+            <use class="rim" href="#bodyPath" fill="url(#rim)" stroke-linejoin="round"/>
+            <g class="classic">
+              <g id="ruff">
+                <path d="M112 120 C76 150 87 173 64 193 L82 185 Q78 204 53 225 Q87 219 101 192 L103 203 Q116 178 112 158Z" fill="url(#locks)"/>
+                <path d="M85 196 Q95 184 96 165 M92 149 Q96 135 105 129" stroke="var(--pile)" opacity=".72" stroke-linecap="round" stroke-width="4" fill="none"/>
+                <path d="M74 230 Q87 227 91 217 L92 227 Q88 237 72 240Z" fill="var(--shade)" opacity=".45"/>
+              </g>
+              <use href="#ruff" transform="translate(400) scale(-1 1)"/>
+              <path d="M133 107 Q160 105 174 79 L183 85 Q202 64 232 71 L223 83 Q256 85 270 109 Q249 99 230 114 L237 105 Q222 129 192 127 L204 118 Q177 125 165 114 L168 108 Q151 116 133 107Z" fill="url(#locks)"/>
+              <path d="M170 100 Q190 80 218 77 M206 105 Q216 102 224 95" stroke="var(--light)" opacity=".57" stroke-width="5" stroke-linecap="round" fill="none"/>
+              <path d="M100 291 Q114 244 140 238 L137 248 Q199 221 263 248 L260 238 Q295 263 298 304 L288 301 Q292 364 226 373 L228 367 Q208 384 176 375 L163 370 Q111 360 112 301Z" fill="url(#mochi)" opacity=".84"/>
+              <g fill="var(--fur)" opacity=".52">
+                <use href="#feather" x="170" y="302"/><use href="#feather" x="200" y="306"/><use href="#feather" x="230" y="302"/>
+                <use href="#feather" x="185" y="326"/><use href="#feather" x="215" y="326"/>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g class="plush">
+          <path d="M157 109 Q98 152 92 218 M243 109 Q302 152 308 218" stroke="var(--shade)" stroke-dasharray="4 7" stroke-width="2.5" opacity=".37" stroke-linecap="round" fill="none"/>
+          <use href="#tuft"/>
+          <ellipse cx="200" cy="322" rx="91" ry="60" fill="var(--shade)" opacity=".37"/>
+          <ellipse cx="200" cy="318" rx="90" ry="59" fill="url(#cream)" stroke="#fff1df" stroke-width="2"/>
+          <ellipse cx="200" cy="318" rx="82" ry="51" fill="none" stroke="#bc798e" stroke-width="2.5" stroke-dasharray="4 6" stroke-linecap="round" opacity=".76"/>
+          <g id="starPatch" transform="translate(200 318)">
+            <use href="#starBadge"/>
+            <use href="#starShape" transform="scale(.78)" fill="none" stroke="#da7b29" stroke-dasharray="3 4" stroke-width="2" opacity=".74"/>
+          </g>
+          <path d="M194 227 Q187 220 200 220 Q213 220 206 227 L200 232Z" fill="#503052"/>
+          <path d="M200 229 V245" stroke="#503052" stroke-width="3.5"/>
+          <path d="M196 223 h4" stroke="#ffa4bd" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <g class="kawaii">
+          <path d="M260 118 Q308 137 313 171 Q291 143 260 138 Q243 130 260 118" fill="white" opacity=".63"/>
+          <use href="#glint" transform="translate(302 160) scale(1.2)"/>
+          <use href="#glint" transform="translate(317 178) scale(.6)"/>
+          <ellipse cx="200" cy="319" rx="88" ry="58" fill="url(#cream)" stroke="#fffaf5" stroke-width="3"/>
+          <g id="heartPatch" transform="translate(200 318) scale(2.15)">
+            <use href="#love"/>
+            <use href="#glint" transform="translate(17 -5) scale(.47)"/>
+            <use href="#glint" transform="translate(-16 4) scale(.34)"/>
+          </g>
+          <use href="#ribbon" transform="translate(108 123) rotate(-31)"/>
+        </g>
+        <g class="reader">
+          <g fill="var(--pile)">
+            <use href="#feather" x="200" y="154"/>
+            <use href="#feather" transform="translate(174 134) scale(.55)"/>
+            <use href="#feather" transform="translate(226 134) scale(.55)"/>
+          </g>
+          <path fill="url(#cream)" d="M200 179 C155 143 117 174 85 153 Q86 178 98 180 L81 184 Q88 195 97 198 C71 235 116 281 166 271 Q200 290 234 271 C284 281 329 235 303 198 Q312 195 319 184 L302 180 Q314 178 315 153 C283 174 245 143 200 179Z"/>
+          <g id="wing">
+            <path d="M68 233 Q12 273 71 353 Q107 353 125 311 Q117 245 68 233" fill="url(#dusk)"/>
+            <g fill="var(--pile)" opacity=".57">
+              <use href="#feather" transform="translate(71 265) rotate(-25)"/>
+              <use href="#feather" transform="translate(88 284) rotate(-25)"/>
+              <use href="#feather" transform="translate(63 290) rotate(-25) scale(.72)"/>
+            </g>
+          </g>
+          <use href="#wing" transform="translate(400) scale(-1 1)"/>
+        </g>
+        <g id="blush">
+          <use id="cheekL" href="#blushSpot" x="116" y="239"/>
+          <use id="cheekR" href="#blushSpot" x="284" y="239"/>
+        </g>
+
+        <!-- Eyes stay clipped to the two independently animated lids. -->
+        <g id="eyeL">
+          <use href="#lidL" y="2" fill="#462253" stroke="#462253" stroke-width="5" opacity=".24"/>
+          <g clip-path="url(#clipL)">
+            <circle cx="150" cy="200" r="34" fill="url(#glass)"/>
+            <g id="pupilL"><use class="iris" href="#pupil"/></g>
+          </g>
+          <use id="sleepL" href="#lash"/>
         </g>
         <g id="eyeR">
+          <use href="#lidR" y="2" fill="#462253" stroke="#462253" stroke-width="5" opacity=".24"/>
           <g clip-path="url(#clipR)">
-            <circle cx="250" cy="200" r="34" fill="#fff"/>
-            <g id="pupilR"><circle cx="250" cy="204" r="16" fill="#2a1f5c"/><circle cx="256" cy="197" r="5" fill="#fff"/></g>
-            <rect id="lidR" x="210" y="160" width="80" height="80" fill="#8f74f2"/>
+            <circle cx="250" cy="200" r="34" fill="url(#glass)"/>
+            <g id="pupilR"><use class="iris" href="#pupil"/></g>
           </g>
-          <path id="sleepR" d="M220 204 Q250 226 280 204" stroke="#2a1f5c" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <use id="sleepR" href="#lash" transform="translate(400) scale(-1 1)"/>
         </g>
-        <!-- brows -->
-        <path id="browL" d="M120 150 Q150 140 178 150" stroke="#4a33a8" stroke-width="8" fill="none" stroke-linecap="round" opacity="0"/>
-        <path id="browR" d="M222 150 Q250 140 280 150" stroke="#4a33a8" stroke-width="8" fill="none" stroke-linecap="round" opacity="0"/>
-        <!-- mouth -->
-        <path id="mouth" d="M185 262 Q200 272 215 262" stroke="#2a1f5c" stroke-width="6" fill="none" stroke-linecap="round"/>
-        <!-- teeth for awake mouth -->
-        <g id="teeth" opacity="0">
-          <path d="M184 262 L190 274 L196 262Z" fill="#fff"/>
-          <path d="M204 262 L210 274 L216 262Z" fill="#fff"/>
+        <g fill="none" stroke-width="8" stroke-linecap="round">
+          <path id="browL" opacity="0"/>
+          <path id="browR" opacity="0"/>
         </g>
-        <!-- seasonal accessories -->
+        <g id="voice">
+          <path id="mouth" d="M185 262 Q200 272 215 262" stroke="#321d50" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="teeth" opacity="0" fill="#fff9ef">
+            <path d="M182 261 Q189 282 196 260Z M204 260 Q211 282 218 261Z"/>
+          </g>
+        </g>
+        <g class="reader">
+          <use href="#spectacle" x="150" y="204"/><use href="#spectacle" x="250" y="204"/>
+          <path d="M192 204 q8 -8 16 0" stroke="#442841" stroke-width="6" fill="none"/>
+          <g fill="url(#gold)" stroke="#75412f" stroke-width="1.5">
+            <circle cx="106" cy="202" r="5"/><circle cx="294" cy="202" r="5"/>
+          </g>
+        </g>
+        <!-- Each seasonal prop is anchored by fitBody(). -->
         <g class="acc" id="accWinter">
-          <path d="M132 100 C132 38 268 38 268 100Z" fill="#e2386a"/>
-          <rect x="122" y="90" width="156" height="24" rx="12" fill="#fff"/>
-          <circle cx="200" cy="50" r="15" fill="#fff"/>
-          <path d="M250 322 l30 -6 l10 62 l-30 6Z" fill="#c92a5a"/>
-          <path d="M72 298 Q200 334 328 298 L331 324 Q200 362 69 324Z" fill="#e2386a"/>
+          <g id="beanie">
+            <ellipse cx="200" cy="111" rx="90" ry="23" fill="url(#shade)"/>
+            <path d="M132 100 C132 32 268 32 268 100Z" fill="url(#wool)"/>
+            <path d="M144 92 Q148 64 179 54 M164 90 Q166 63 191 52 M184 90 Q186 60 196 51 M216 90 Q214 60 204 51 M236 90 Q234 63 209 52 M256 92 Q252 64 221 54" stroke="#881442" stroke-width="4" fill="none" opacity=".3"/>
+            <path d="M137 79 Q200 64 263 79" fill="none" stroke="#ffefc4" stroke-width="5" stroke-dasharray="4 7"/>
+            <path d="M131 88 Q200 78 269 88 Q285 90 277 112 Q274 118 264 117 Q200 107 136 117 Q115 118 122 95 Q123 90 131 88Z" fill="url(#cream)"/>
+            <path d="M127 98 Q200 86 273 98" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 8"/>
+            <circle cx="200" cy="48" r="18" fill="url(#cream)"/>
+            <path stroke="#fff" stroke-width="6" stroke-dasharray="1 7" stroke-linecap="round" d="M185 50 A15 15 0 0 1 213 40" fill="none"/>
+          </g>
+          <g id="scarf">
+            <path d="M248 322 l31 -6 11 61 -30 6Z" fill="url(#wool)"/>
+            <path d="M258 367 l29 -6 M259 374 l29 -6" stroke="#ffe5ae" stroke-width="3"/>
+            <path d="M262 380 l1 7 M270 378 l1 7 M278 377 l1 7 M286 375 l1 7" stroke="#ab2750" stroke-width="5" stroke-linecap="round"/>
+            <path d="M72 302 Q200 343 328 302 L325 333 Q200 374 75 333Z" fill="var(--deep)" opacity=".19"/>
+            <path d="M72 296 Q200 335 328 296 Q337 307 330 325 Q200 362 70 325 Q63 307 72 296Z" fill="url(#wool)"/>
+            <path d="M77 302 Q200 340 323 302" stroke="#ffa08c" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+            <path d="M85 300 l-3 28 M95 303 l-3 28 M315 300 l3 28 M305 303 l3 28" stroke="#fff0ca" opacity=".94" stroke-width="5"/>
+            <path d="M103 320 Q200 346 297 320" stroke="#862143" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 7" fill="none" opacity=".5"/>
+          </g>
         </g>
         <g class="acc" id="accSummer">
-          <ellipse cx="200" cy="102" rx="125" ry="20" fill="#f2d27a"/>
-          <path d="M148 100 C148 44 252 44 252 100Z" fill="#e8c35f"/>
-          <path d="M149 86 Q200 98 251 86 L252 100 Q200 112 148 100Z" fill="#e2386a"/>
+          <ellipse cx="200" cy="119" rx="117" ry="21" fill="url(#shade)"/>
+          <ellipse cx="200" cy="105" rx="125" ry="21" fill="#aa5a40"/>
+          <ellipse cx="200" cy="101" rx="126" ry="21" fill="url(#straw)"/>
+          <ellipse cx="200" cy="101" rx="115" ry="16" stroke="#fff3bc" stroke-dasharray="5 5" stroke-width="3" fill="none"/>
+          <path d="M145 99 Q150 48 200 52 Q250 48 255 99 Q200 115 145 99Z" fill="url(#straw)"/>
+          <path d="M157 74 Q200 82 243 74 M166 64 Q200 70 234 64" stroke="#ca8746" stroke-width="3" stroke-dasharray="4 4" opacity=".6" fill="none"/>
+          <path d="M149 82 Q200 96 251 82 L255 99 Q200 114 145 99Z" fill="url(#wool)"/>
+          <use href="#starBadge" transform="translate(231 94) rotate(12) scale(.45)"/>
         </g>
         <g class="acc" id="accSpring">
-          <circle cx="275" cy="96" r="10" fill="#ff9ecb"/><circle cx="266" cy="108.4" r="10" fill="#ff9ecb"/>
-          <circle cx="251.5" cy="103.6" r="10" fill="#ff9ecb"/><circle cx="251.5" cy="88.4" r="10" fill="#ff9ecb"/>
-          <circle cx="266" cy="83.6" r="10" fill="#ff9ecb"/><circle cx="262" cy="96" r="8" fill="#ffd84d"/>
+          <ellipse cx="262" cy="105" rx="39" ry="35" fill="url(#shade)"/>
+          <path d="M257 108 Q238 81 218 91 Q223 113 257 108 M270 97 Q282 73 306 88 Q301 107 270 97" fill="#5bb793" stroke="#34736f" stroke-width="2"/>
+          <g transform="translate(262 96)" fill="url(#berry)">
+            <ellipse id="petal" cy="-15" rx="11" ry="16"/>
+            <use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/>
+            <use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+            <circle r="12" fill="url(#gold)" stroke="#ef864f" stroke-width="2"/>
+            <circle cx="-4" cy="-4" r="3" fill="#fffacc"/>
+          </g>
         </g>
-        <g class="acc" id="accAutumn"><text x="228" y="100" font-size="44">🍁</text></g>
-        <!-- snore bubble -->
-        <g id="snore"><circle id="snoreC" cx="230" cy="250" r="10" fill="rgba(190,225,255,.35)" stroke="#e8f4ff" stroke-width="2.5"/>
-          <circle id="snoreH" cx="226" cy="246" r="3" fill="#fff" opacity=".8"/></g>
-        <circle id="popRing" cx="230" cy="250" r="40" fill="none" stroke="#ffe08a" stroke-width="5"/>
+        <g class="acc" id="accAutumn">
+          <ellipse cx="264" cy="106" rx="40" ry="32" fill="url(#shade)"/>
+          <path d="M244 114 Q222 72 287 67 Q291 118 244 114Z" fill="url(#gold)" stroke="#c65532" stroke-width="2.5"/>
+          <path d="M244 114 Q288 118 287 67Z" fill="#f37135"/>
+          <path d="M235 122 L277 79 M254 103 L254 89 M254 103 L270 103 M265 92 L265 82 M265 92 L276 92" stroke="#af4522" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="238" cy="111" r="9" fill="url(#berry)"/><circle cx="241" cy="100" r="7" fill="url(#berry)"/>
+        </g>
+        <g class="mittens">
+          <g id="armL"><use href="#flipper"/></g>
+          <g id="armR"><use href="#flipper" transform="translate(400) scale(-1 1)"/></g>
+        </g>
+        <g class="reader" id="heldBook">
+          <use href="#book"/>
+          <use href="#grip"/><use href="#grip" transform="translate(400) scale(-1 1)"/>
+        </g>
+        <g id="snoreWrap">
+          <g id="snore">
+            <circle id="snoreC" cx="230" cy="250" r="10" fill="url(#bubbleLight)" stroke="#e8f4ff" stroke-width="2"/>
+            <circle id="snoreH" cx="226" cy="246" r="3" fill="#fff" opacity=".9"/>
+          </g>
+          <circle id="popRing" cx="230" cy="250" r="40" fill="none" stroke="#ffe08a" stroke-width="5"/>
+        </g>
+      </g>
       </g>
       </g>
     </svg>
@@ -408,6 +793,7 @@
   </section>
   <section>
     <h3 data-t="appearance"></h3>
+    <label><span data-t="skin"></span><select id="skin"><option value="plush" data-t="plush"></option><option value="kawaii">Kawaii</option><option value="reader" data-t="reader"></option><option value="classic" data-t="classic"></option></select></label>
     <label><span data-t="color"></span><select id="color"><option value="0" data-t="purple"></option><option value="105" data-t="rose"></option><option value="-100" data-t="mint"></option></select></label>
     <div class="pair"><button id="lang"></button><button id="hide" data-t="hide"></button></div>
     <button id="lock" data-t="lock"></button>
@@ -454,6 +840,7 @@ Object.assign(T.en,{
   duration:'Timer length',pause:'Pause',resume:'Resume',paused:'Paused',activity:'Activity',read:'Reading',
   solo:'Individual work',group:'Group work',custom:'Custom',grace:'Ignore sounds under',recovery:'Back to sleep in',
   rewards:'Stars & friends',scope:'Count stars from',total:'All sessions',appearance:'Appearance & controls',
+  skin:'Monster & friends',reader:'Bookworm',plush:'Plush',classic:'Classic',
   color:'Monster colour',purple:'Purple',rose:'Rose',mint:'Mint',hide:'Hide controls',show:'Show controls',
   demo:'Try demo',quiet:'Quiet',awake:'Awake',stir:'Stirring',resetQ:'Reset stars for this goal? This cannot be undone.',
   limit:'Stars still possible in this timer',active:'Active time',earned:'Stars earned',demoNote:'Demo',
@@ -474,6 +861,7 @@ Object.assign(T.pt,{
   duration:'Duração',pause:'Pausa',resume:'Continuar',paused:'Em pausa',activity:'Atividade',read:'Leitura',
   solo:'Trabalho individual',group:'Trabalho em grupo',custom:'Personalizada',grace:'Ignorar sons até',recovery:'Adormecer em',
   rewards:'Estrelas e amigos',scope:'Contar estrelas de',total:'Todas as sessões',appearance:'Aspeto e controlos',
+  skin:'Monstro e amigos',reader:'Leitor',plush:'Peluche',classic:'Clássico',
   color:'Cor do monstro',purple:'Roxo',rose:'Rosa',mint:'Menta',hide:'Esconder controlos',show:'Mostrar controlos',
   demo:'Experimentar demonstração',quiet:'Silêncio',awake:'Acordado',stir:'A despertar',resetQ:'Apagar as estrelas desta meta? Esta ação é irreversível.',
   limit:'Estrelas ainda possíveis neste tempo',active:'Tempo ativo',earned:'Estrelas ganhas',demoNote:'Demo',
@@ -505,7 +893,7 @@ for(let i=0;i<70;i++){const s=document.createElement('div');s.className='star-bg
 /* ---------- Settings ---------- */
 const $ = id=>document.getElementById(id);
 const threshEl=$('thresh'), starEveryEl=$('starEvery'), friendEveryEl=$('friendEvery');
-const SAVED=['thresh','starEvery','friendEvery','timerMin','mname','goal','reward','seasonSel','scope','preset','grace','recovery','color'];
+const SAVED=['thresh','starEvery','friendEvery','timerMin','mname','goal','reward','seasonSel','scope','preset','grace','recovery','color','skin'];
 const defaults=Object.fromEntries(SAVED.map(k=>[k,$(k).value]));
 const presets={read:-48,solo:-42,group:-32};
 const fresh=()=>({time:0,quiet:0,earned:0,stars:0,progress:0});
@@ -561,9 +949,42 @@ function loadRoom(){
   if(presets[$('preset').value]!==+threshEl.value) $('preset').value='custom';
   renderName();
 }
+// Each attachment specifies its centre and scale in the monster's SVG coordinates.
+const roundBody = $('bodyPath').getAttribute('d');
+const bodies = {
+  classic:{
+    path:`M200 84 Q242 78 278 107 L272 96 Q313 115 320 162 L330 148 Q328 167 341 202
+          L348 193 Q340 219 355 254 L345 250 Q357 298 331 330 L332 313 Q315 352 279 366
+          L286 356 Q244 388 200 385 Q157 388 114 356 L121 366 Q85 352 68 313 L69 330
+          Q43 298 55 250 L45 254 Q60 219 52 193 L59 202 Q72 167 70 148 L80 162
+          Q87 115 128 96 L122 107 Q158 78 200 84Z`,
+    beanie:[200,102,1], summer:[200,102,1], pin:[262,105,1], scarf:[200,316,1.08]},
+  plush:{path:roundBody, beanie:[200,102,1], summer:[200,102,1], pin:[274,103,1], scarf:[200,316,1.06]},
+  kawaii:{
+    path:'M200 85 C287 85 332 152 344 231 C367 336 291 385 200 385 C109 385 33 336 56 231 C68 152 113 85 200 85Z',
+    beanie:[206,99,.9], summer:[200,96,.86], pin:[282,101,1], scarf:[200,322,1.04]},
+  reader:{
+    path:'M200 118 C325 118 372 190 372 274 Q372 391 200 391 Q28 391 28 274 C28 190 75 118 200 118Z',
+    beanie:[200,129,1.12], summer:[200,129,1.14], pin:[291,143,1.1], scarf:[200,300,1.3]
+  }
+};
+function fitBody(skin){
+  const body=bodies[skin];
+  document.body.dataset.skin=skin;
+  $('bodyPath').setAttribute('d',body.path);
+  function place(id,ox,oy,[x,y,scale],sy=scale){
+    $(id).setAttribute('transform',`translate(${x} ${y}) scale(${scale} ${sy}) translate(${-ox} ${-oy})`);
+  }
+  place('beanie',200,102,body.beanie);
+  place('accSummer',200,102,body.summer);
+  place('accSpring',262,96,body.pin);
+  place('accAutumn',262,96,body.pin);
+  place('scarf',200,316,body.scarf,1);
+}
 function renderName(){
   $('nameTag').textContent=$('mname').value.trim();
-  $('monster').style.filter='hue-rotate('+$('color').value+'deg)';
+  fitBody($('skin').value);
+  $('monster').dataset.color=$('color').value;
 }
 function saveSettings(){
   room.settings=Object.fromEntries(SAVED.map(k=>[k,$(k).value]));
@@ -579,6 +1000,7 @@ for(const k of SAVED) $(k).addEventListener('input',()=>{
   }
   if(['goal','scope'].includes(k) && happy) endHappy();
   renderName();saveSettings();renderStars();updateControls();
+  if(k==='skin' && paused && !happy) draw(0);
 });
 $('moreBtn').onclick=()=>{updateControls();$('drawer').showModal();};
 $('close').onclick=()=>$('drawer').close();
@@ -745,34 +1167,95 @@ const FRIENDS=[
   {c:'#3cc9b0',d:'#2aa38e',eyes:2,feat:'antenna',rx:44,ry:40},
   {c:'#ff8fb7',d:'#e46f99',eyes:1,feat:'horns',rx:40,ry:46},
   {c:'#ffa94d',d:'#e88a2c',eyes:2,feat:'ears',rx:48,ry:38},
-  {c:'#6fcf5a',d:'#52ad40',eyes:3,feat:'none',rx:42,ry:44},
+  {c:'#6fcf5a',d:'#52ad40',eyes:3,feat:'sprout',rx:42,ry:44},
   {c:'#5aa9ff',d:'#3f88db',eyes:2,feat:'horns',rx:46,ry:42},
   {c:'#ffd84d',d:'#e0b52a',eyes:1,feat:'antenna',rx:38,ry:40},
 ];
+// The controls can wrap as the viewport, language or demo state changes.
+if('ResizeObserver' in window){
+  new ResizeObserver(()=>{
+    const panel=$('panel');
+    const floor=panel.hidden?0:window.innerHeight-panel.getBoundingClientRect().top+6;
+    document.body.style.setProperty('--floor',floor+'px');
+  }).observe($('panel'));
+}
 const SLOTS=[ {x:19,y:6,s:1,side:-1},{x:81,y:6,s:1,side:1},
               {x:7,y:20,s:.85,side:-1},{x:93,y:20,s:.85,side:1},
               {x:4,y:36,s:.65,side:-1},{x:96,y:36,s:.65,side:1} ];
 function friendSVG(f){
-  const cy=112-f.ry, ey=cy-f.ry*0.12, my=cy+f.ry*0.38;
-  const xs = f.eyes===1?[60]:f.eyes===2?[46,74]:[40,60,80];
-  const er = f.eyes===1?14:f.eyes===2?10:8;
-  let feat='';
-  if(f.feat==='antenna'){ const top=cy-f.ry; feat=`<line x1="60" y1="${top+4}" x2="60" y2="${top-16}" stroke="${f.d}" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="${top-18}" r="6" fill="#ffe08a"/>`; }
-  if(f.feat==='horns'){ const top=cy-f.ry+8; feat=`<path d="M42 ${top} Q44 ${top-22} 52 ${top-2}Z" fill="#ffe08a"/><path d="M78 ${top} Q76 ${top-22} 68 ${top-2}Z" fill="#ffe08a"/>`; }
-  if(f.feat==='ears'){ feat=`<ellipse cx="${60-f.rx+6}" cy="${cy-f.ry+10}" rx="12" ry="18" fill="${f.d}" transform="rotate(-25 ${60-f.rx+6} ${cy-f.ry+10})"/><ellipse cx="${60+f.rx-6}" cy="${cy-f.ry+10}" rx="12" ry="18" fill="${f.d}" transform="rotate(25 ${60+f.rx-6} ${cy-f.ry+10})"/>`; }
-  const open = xs.map(x=>`<circle cx="${x}" cy="${ey}" r="${er}" fill="#fff"/><circle cx="${x}" cy="${ey+1}" r="${er*0.5}" fill="#2a1f5c"/><circle cx="${x+er*0.25}" cy="${ey-er*0.25}" r="${er*0.18}" fill="#fff"/>`).join('');
-  const closed = xs.map(x=>`<path d="M${x-er} ${ey} Q${x} ${ey+er*0.8} ${x+er} ${ey}" stroke="#2a1f5c" stroke-width="3.5" fill="none" stroke-linecap="round"/>`).join('');
-  return `<svg viewBox="0 0 120 120">
-    <ellipse cx="60" cy="116" rx="${f.rx*0.9}" ry="6" fill="#000" opacity=".25"/>
-    <g filter="url(#furSoft)">${feat}
-      <ellipse cx="44" cy="112" rx="12" ry="7" fill="${f.d}"/><ellipse cx="76" cy="112" rx="12" ry="7" fill="${f.d}"/>
-      <ellipse cx="60" cy="${cy}" rx="${f.rx}" ry="${f.ry}" fill="${f.c}"/></g>
-    <ellipse cx="60" cy="${cy+f.ry*0.35}" rx="${f.rx*0.55}" ry="${f.ry*0.45}" fill="#fff" opacity=".28"/>
-    <ellipse cx="${60-f.rx*0.62}" cy="${my-4}" rx="7" ry="4" fill="#ff6f9f" opacity=".45"/>
-    <ellipse cx="${60+f.rx*0.62}" cy="${my-4}" rx="7" ry="4" fill="#ff6f9f" opacity=".45"/>
-    <g class="eo">${open}</g><g class="ec">${closed}</g>
-    <path class="mc" d="M54 ${my} Q60 ${my+5} 66 ${my}" stroke="#2a1f5c" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <ellipse class="mo" cx="60" cy="${my+2}" rx="5" ry="7" fill="#5a2140"/>
+  const cy=112-f.ry, top=cy-f.ry, ey=cy-f.ry*.16, my=cy+f.ry*.28;
+  const xs=f.eyes===1?[60]:f.eyes===2?[46,74]:[40,60,80];
+  const er=f.eyes===1?14:f.eyes===2?10:8;
+  const bead=(x,y,w,h,color,angle=0)=>
+    `<use href="#bead" fill="${color}" transform="translate(${x} ${y}) rotate(${angle}) scale(${w} ${h})"/>`;
+  let feature;
+  switch(f.feat){
+    case 'antenna':
+      feature=`<use href="#bud" y="${top}" stroke="${f.d}"/>`;
+      break;
+    case 'horns':
+      feature=`<use href="#horn" transform="translate(36 ${top+12}) rotate(-22) scale(.56)"/>
+        <use href="#horn" transform="translate(84 ${top+12}) rotate(22) scale(-.56 .56)"/>`;
+      break;
+    case 'ears':
+      feature=`<use href="#littleEar" transform="translate(23 ${top+10}) rotate(-31)"/>
+        <use href="#littleEar" transform="translate(97 ${top+10}) rotate(31)"/>`;
+      break;
+    case 'sprout':
+      feature=`<path transform="translate(60 ${top+3})" d="M0 0 Q-17 1 -21 -16 Q-4 -18 0 -7 Q4 -25 24 -20 Q18 -1 0 0Z" fill="${f.d}" stroke="#c9f984" stroke-width="2"/>`;
+      break;
+  }
+  const eyes=xs.map(x=>`
+    <g class="friendEye shut" transform="translate(${x} ${ey})">
+      <g class="eo">
+        <circle r="${er}" fill="url(#glass)"/>
+        <use href="#pupil" transform="translate(0 1) scale(${er/32})"/>
+      </g>
+      <path class="ec" d="M${-er} 0 Q0 ${er*.86} ${er} 0" stroke="#311e4a" stroke-width="3.7" fill="none" stroke-linecap="round"/>
+    </g>`).join('');
+  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <ellipse cx="60" cy="115" rx="${f.rx+10}" ry="8" fill="url(#shade)"/>
+    <g class="rest" fill="${f.c}">
+      ${feature}
+      ${bead(43,111,14,8,f.d,-8)}${bead(77,111,14,8,f.d,8)}
+      ${bead(60,cy,f.rx,f.ry,f.c)}
+      <g class="plush">
+        <use href="#littleTuft" x="60" y="${top+2}"/>
+        <ellipse cx="60" cy="100" rx="20" ry="11" fill="url(#cream)"/>
+        <ellipse cx="60" cy="100" rx="18" ry="9" fill="none" stroke="#c97b6a" stroke-width="1" stroke-dasharray="2 3"/>
+        <use href="#starBadge" transform="translate(60 100) scale(.28)"/>
+      </g>
+      <g class="kawaii">
+        <ellipse cx="60" cy="${cy}" rx="${f.rx}" ry="${f.ry}" fill="#ffefff" fill-opacity=".29" stroke="#58385f" stroke-width="2.6"/>
+        <use href="#ribbon" transform="translate(37 ${top+7}) rotate(-24) scale(.32)"/>
+        <use href="#glint" transform="translate(80 ${top+14}) scale(.72)"/>
+        <use href="#love" transform="translate(60 98) scale(.86)"/>
+      </g>
+      <g class="classic">
+        <use href="#littleTuft" transform="translate(60 ${top+4}) rotate(-12)"/>
+        <ellipse cx="60" cy="95" rx="22" ry="14" fill="#fff3ef" opacity=".47"/>
+        <g fill="${f.d}">
+          <use href="#feather" transform="translate(54 98) scale(.49)"/>
+          <use href="#feather" transform="translate(66 98) scale(.49)"/>
+        </g>
+      </g>
+      <g class="reader">
+        <use href="#book" transform="translate(60 114) scale(.23) translate(-200 -400)"/>
+      </g>
+      ${bead(61-f.rx,cy+16,8,14,f.c,24)}${bead(59+f.rx,cy+16,8,14,f.c,-24)}
+      <g fill="url(#rosy)">
+        <ellipse cx="${60-f.rx*.59}" cy="${my-4}" rx="10" ry="6"/>
+        <ellipse cx="${60+f.rx*.59}" cy="${my-4}" rx="10" ry="6"/>
+      </g>
+      ${eyes}
+      <g class="reader" fill="none" stroke="#432547" stroke-width="3">
+        ${xs.map(x=>`<circle cx="${x}" cy="${ey}" r="${er+2}"/>`).join('')}
+        <path d="M${xs[0]-er-8} ${ey}h6 M${xs.at(-1)+er+2} ${ey}h6 M${xs[0]+er+2} ${ey}h${xs.length===2?4:0}"/>
+      </g>
+      <path class="mc" d="M54 ${my} Q60 ${my+5} 66 ${my}" stroke="#321d50" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <path class="grin" d="M52 ${my-2} h16 q-8 13 -16 0Z" fill="url(#yawn)" stroke="#321d50" stroke-width="2" stroke-linejoin="round"/>
+      <ellipse class="mo" cx="60" cy="${my+2}" rx="6" ry="7" fill="url(#yawn)" stroke="#321d50" stroke-width="2"/>
+    </g>
   </svg>`;
 }
 const friends=[];   // active friend elements, in arrival order
@@ -780,13 +1263,14 @@ function addFriend(){
   const i=friends.length; if(i>=SLOTS.length) return;
   const sl=SLOTS[i], f=FRIENDS[i];
   const el=document.createElement('div'); el.className='friend arriving';
-  el.style.cssText=`--x:${sl.x}%;--y:${sl.y}%;--s:${sl.s};--side:${sl.side};--d:${(-Math.random()*4).toFixed(2)}s`;
+  el.style.cssText=`--x:${sl.x}%;--y:${sl.y}%;--row:${Math.floor(i/2)};--s:${sl.s};--side:${sl.side};--d:${(-Math.random()*4).toFixed(2)}s`;
   el.innerHTML=`<div class="inner">${friendSVG(f)}<div class="fz">z</div></div>`;
   el.querySelector('.inner').addEventListener('animationend',e=>{
     if(e.animationName==='walkIn'){ el.classList.remove('arriving'); el.classList.add('sleeping'); }
     if(e.animationName==='runOut') el.remove();
   });
   document.body.appendChild(el); friends.push(el);
+  previousPose=null;
   if(reduced.matches) el.className='friend sleeping';
 }
 function scareFriend(){
@@ -798,7 +1282,8 @@ let quietAcc=0, scareAcc=1;
 function updateFriends(dt){
   const every=+friendEveryEl.value;
   if(wake<0.15){ quietAcc+=dt; if(quietAcc>=every){ quietAcc=0; addFriend(); } }
-  if(wake>0.6){ quietAcc=0; scareAcc+=dt; if(scareAcc>=1.2){ scareAcc=0; scareFriend(); } }
+  if(wake>0.6) quietAcc=0;
+  if(wake>=STANDING){ scareAcc+=dt; if(scareAcc>=1.2){ scareAcc=0; scareFriend(); } }
   else scareAcc=1;
 }
 
@@ -808,11 +1293,49 @@ let lastT=performance.now();
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 
-function setLid(lid, sleepPath, open){
-  // open 0..1: lid rect slides up
-  const h = 80*(1-open);
-  lid.setAttribute('height', Math.max(0,h));
-  sleepPath.style.opacity = open<0.08 ? 1 : 0;
+// Keep the head on the pillow through both peeks. The same poses play
+// backwards during recovery, even when the room quiets mid-peek.
+const STANDING=.83;
+function phase(w,start,end){
+  if(reduced.matches) return w>=(start+end)/2?1:0;
+  const u=clamp((w-start)/(end-start));
+  return u*u*(3-2*u);
+}
+function setLid(side,open){
+  $('lid'+side).setAttribute('ry',34*open);
+  $('sleep'+side).style.opacity=1-Math.min(1,open*5);
+}
+let previousPose=null;
+function poseMonsters(w){
+  if(previousPose?.wake===w && previousPose.reduced===reduced.matches) return;
+  previousPose={wake:w,reduced:reduced.matches};
+  const first=phase(w,.15,.27), second=phase(w,.34,.46);
+  setLid('R',first);
+  setLid('L',second);
+  const rest=1-phase(w,.53,STANDING);
+  // Roll over the lower hip, lifting the head as the feet move under it.
+  const lift=4*rest*(1-rest);
+  $('pose').setAttribute('transform',
+    `translate(${200+10*rest+12*lift} ${246+2*rest-17*lift}) rotate(${-62*rest}) scale(${1-.1*rest}) translate(-200 -246)`);
+  // Keep the key light above the face as the body rolls onto its side.
+  $('velvet').setAttribute('fx',lerp(.34,.63,rest));
+  $('pillow').setAttribute('opacity',rest);
+  $('pillow').setAttribute('transform',`translate(${-18*(1-rest)} ${10*(1-rest)})`);
+
+  friends.forEach((friend,slot)=>{
+    friend.style.setProperty('--tilt',62*rest+'deg');
+    friend.style.setProperty('--drop',7*rest+'px');
+    friend.style.setProperty('--size',1-.1*rest);
+    friend.style.setProperty('--snoring',1-first);
+    const eyes=friend.querySelectorAll('.friendEye');
+    // Friends have one, two or three eyes. Open the uppermost one first.
+    const left=SLOTS[slot].side<0;
+    eyes.forEach((eye,i)=>{
+      const order=left?eyes.length-1-i:i;
+      const at=lerp(.21,.40,order/Math.max(1,eyes.length-1));
+      eye.classList.toggle('shut',w<at);
+    });
+  });
 }
 
 let loudFor=0,displayAt=0,saveAt=0,offline=false;
@@ -888,47 +1411,57 @@ function loop(now){
   }else advance(dt,level,elapsed);
   if(!happy && now>=saveAt){persist();saveAt=now+5000;}
   const t=reduced.matches?0:now/1000;
-  if(happy) drawHappy(t);else draw(t);
+  if(happy){
+    partyPose=reduced.matches?1:Math.min(1,partyPose+dt*.8);
+    drawHappy(t);
+  }else{
+    partyPose=reduced.matches?0:Math.max(0,partyPose-dt);
+    draw(t);
+  }
 }
 
+function look(offset,scale){
+  $('pupilL').setAttribute('transform',`translate(${150+offset} 204) scale(${scale})`);
+  $('pupilR').setAttribute('transform',`translate(${250+offset} 204) scale(${scale})`);
+}
+function stretchPaws(angle){
+  $('armL').setAttribute('transform',`rotate(${20+angle} 70 280)`);
+  $('armR').setAttribute('transform',`rotate(${-20-angle} 330 280)`);
+  // Both paws hold the book, so lift the binding and fingers together.
+  $('heldBook').setAttribute('transform',`translate(0 ${-Math.max(0,angle)*.18})`);
+}
 function draw(t){
   const w=wake;
-  // eyes: left peeks first, then right
-  const oL=clamp((w-0.12)/0.35), oR=clamp((w-0.28)/0.35);
-  setLid($('lidL'),$('sleepL'),oL); setLid($('lidR'),$('sleepR'),oR);
+  poseMonsters(Math.max(w,partyPose));
 
   // pupils: grow and dart around when awake
   const dartX = w>0.5 ? Math.sin(t*1.7)*8*clamp((w-0.5)*2) : 0;
   const ps = lerp(0.85,1.25,clamp((w-0.3)/0.6));
-  [['pupilL',150],['pupilR',250]].forEach(([id,cx])=>{
-    $(id).setAttribute('transform',`translate(${cx+dartX} 204) scale(${ps}) translate(${-cx} -204)`);
-  });
+  look(dartX,ps);
 
   // brows appear and tilt angry
   const br=clamp((w-0.55)/0.3);
   $('browL').setAttribute('opacity',br); $('browR').setAttribute('opacity',br);
-  const tilt=br*16;
+  const tilt=br*($('skin').value==='classic'?16:-8);
   $('browL').setAttribute('d',`M120 ${150-tilt} Q150 ${140} 178 ${150+tilt*.6}`);
   $('browR').setAttribute('d',`M222 ${150+tilt*.6} Q250 ${140} 280 ${150-tilt}`);
 
   // mouth: sleepy smile → open O (yawn) → grumpy wide mouth
   const m=$('mouth');
-  if(w<0.3){ m.setAttribute('d','M185 262 Q200 272 215 262'); m.setAttribute('fill','none'); $('teeth').setAttribute('opacity',0); }
-  else if(w<0.6){ const r=lerp(6,16,(w-0.3)/0.3);
-    m.setAttribute('d',`M${200-r} 270 a${r} ${r*1.2} 0 1 0 ${2*r} 0 a${r} ${r*1.2} 0 1 0 ${-2*r} 0`); m.setAttribute('fill','#5a2140'); $('teeth').setAttribute('opacity',0); }
-  else { const o=lerp(8,30,clamp((w-0.6)/0.4));
-    m.setAttribute('d',`M170 262 Q200 ${262-6} 230 262 Q200 ${262+o} 170 262Z`); m.setAttribute('fill','#5a2140'); $('teeth').setAttribute('opacity',1); }
+  if(w<0.3){ m.setAttribute('d',$('skin').value==='kawaii'?'M182 262 q9 15 18 0 q9 15 18 0':'M185 262 Q200 272 215 262'); m.setAttribute('fill','none'); $('teeth').setAttribute('opacity',0); }
+  else if(w<0.6){ const r=lerp(6,14,(w-0.3)/0.3);
+    m.setAttribute('d',`M${200-r} 266 a${r} ${r*1.2} 0 1 0 ${2*r} 0 a${r} ${r*1.2} 0 1 0 ${-2*r} 0`); m.setAttribute('fill','url(#yawn)'); $('teeth').setAttribute('opacity',0); }
+  else { const o=lerp(20,35,clamp((w-0.6)/0.4));
+    m.setAttribute('d',`M170 262 Q200 ${262-6} 230 262 Q200 ${262+o} 170 262Z`); m.setAttribute('fill','url(#yawn)'); $('teeth').setAttribute('opacity',1); }
 
   // cheeks blush fades as it wakes
-  $('cheekL').setAttribute('opacity',lerp(.55,.15,w)); $('cheekR').setAttribute('opacity',lerp(.55,.15,w));
+  $('cheekL').setAttribute('opacity',lerp(.93,.52,w)); $('cheekR').setAttribute('opacity',lerp(.93,.52,w));
 
-  // arms rise when grumpy
-  const arm=clamp((w-0.7)/0.3)*45;
-  $('armL').setAttribute('transform',`rotate(${20+arm} 70 280)`);
-  $('armR').setAttribute('transform',`rotate(${-20-arm} 330 280)`);
+  // Tuck the paws in during sleep, then stretch them out on the way up.
+  stretchPaws(-34*(1-phase(w,.53,.78))+clamp((w-.78)/.22)*45);
 
   // fur puffs up
-  $('furDisp').setAttribute('scale', lerp(14,30,clamp((w-0.5)*2)));
+  $('pelt').style.setProperty('--puff',1+.04*clamp((w-.5)*2));
 
   // breathing speed
   $('breath').style.animationDuration = lerp(4.5,1.2,w)+'s';
@@ -937,16 +1470,16 @@ function draw(t){
   $('shaker').classList.toggle('shake', w>0.85);
 
   // Zzz only while sleeping
-  const z=clamp(1-w/0.18);
+  const z=1-phase(Math.max(w,partyPose),.15,.23);
   document.querySelectorAll('.zzz').forEach(e=>e.style.setProperty('--zop',z));
 
-  // snore bubble grows towards the next star
+  // Grow away from the closed eye while the character lies on its side.
   const sp=clamp(room.session.progress/(+starEveryEl.value)), sr=(6+sp*44)*(1+0.07*Math.sin(t*1.4));
-  snoreAt={cx:216+sr*0.9, cy:266-sr*0.45, r:sr};
+  snoreAt={cx:216+sr*.94, cy:265+sr*.4, r:sr};
   const sc=$('snoreC'), sh=$('snoreH');
   sc.setAttribute('cx',snoreAt.cx); sc.setAttribute('cy',snoreAt.cy); sc.setAttribute('r',sr);
   sh.setAttribute('cx',snoreAt.cx-sr*0.35); sh.setAttribute('cy',snoreAt.cy-sr*0.35); sh.setAttribute('r',Math.max(1.5,sr*0.16));
-  $('snore').style.opacity=clamp(1-w/0.18);
+  $('snore').style.opacity=z;
   $('shaker').classList.remove('dance');
 
   // Shhh bubble
@@ -1006,12 +1539,13 @@ function updateTimer(dt){
 
 /* ---------- Celebration (timer finished or class goal reached) ---------- */
 let happy=false, happyKey='done';
-let earnedFriends=0;
+// A celebration can start from deep sleep. Animate it without changing
+// the measured wake level or the time that counts towards a star.
+let earnedFriends=0, partyPose=0;
 function startHappy(key){
   cancelCalibration();earnedFriends=friends.length;
-  happy=true; happyKey=key;
+  happy=true; happyKey=key;partyPose=Math.max(wake,partyPose);
   while(friends.length<SLOTS.length) addFriend();
-  friends.forEach(f=>f.classList.add('party'));
   const c=$('confetti'); c.textContent='';
   const cols=['#ffd84d','#ff8fb7','#5be37d','#5aa9ff','#ffa94d','#c9b8ff'];
   for(let i=0;i<60;i++){ const p=document.createElement('i');
@@ -1026,19 +1560,22 @@ function endHappy(){
   friends.forEach(f=>f.classList.remove('party'));
   $('confetti').textContent=''; $('sleepBtn').classList.remove('on');
   $('bubble').classList.remove('happy','on'); $('shaker').classList.remove('dance');
+  if(reduced.matches||paused||offline) partyPose=0;
+  draw(0);
 }
 $('sleepBtn').onclick=endHappy;
 function drawHappy(t){
-  setLid($('lidL'),$('sleepL'),1); setLid($('lidR'),$('sleepR'),1);
-  [['pupilL',150],['pupilR',250]].forEach(([id,cx])=>$(id).setAttribute('transform',`translate(${cx} 204) scale(1.15) translate(${-cx} -204)`));
+  poseMonsters(partyPose);
+  const standing=partyPose>=STANDING;
+  if(standing) friends.forEach(f=>f.classList.add('party'));
+  look(0,1.15);
   $('browL').setAttribute('opacity',0); $('browR').setAttribute('opacity',0);
-  const m=$('mouth'); m.setAttribute('d','M168 256 Q200 302 232 256Z'); m.setAttribute('fill','#5a2140'); $('teeth').setAttribute('opacity',0);
+  const m=$('mouth'); m.setAttribute('d','M168 256 Q200 302 232 256Z'); m.setAttribute('fill','url(#yawn)'); $('teeth').setAttribute('opacity',0);
   $('cheekL').setAttribute('opacity',.75); $('cheekR').setAttribute('opacity',.75);
-  const arm=40+Math.sin(t*7)*18;
-  $('armL').setAttribute('transform',`rotate(${20+arm} 70 280)`); $('armR').setAttribute('transform',`rotate(${-20-arm} 330 280)`);
-  $('furDisp').setAttribute('scale',14);
+  stretchPaws(lerp(-34,40+Math.sin(t*7)*18,phase(partyPose,.53,STANDING)));
+  $('pelt').style.removeProperty('--puff');
   $('breath').style.animationDuration='1.5s';
-  $('shaker').classList.remove('shake'); $('shaker').classList.add('dance');
+  $('shaker').classList.remove('shake'); $('shaker').classList.toggle('dance',standing);
   document.querySelectorAll('.zzz').forEach(e=>e.style.setProperty('--zop',0));
   $('snore').style.opacity=0;
   const b=$('bubble'); if(b.textContent!==T[lang][happyKey]) b.textContent=T[lang][happyKey]; b.classList.add('on','happy');
@@ -1114,7 +1651,7 @@ function resetScene(){
   if(happy) endHappy();
   calibration=null;notice='';timerOn=false;timerT=0;resetMoon();
   friends.splice(0).forEach(f=>f.remove());ffs.splice(0).forEach(f=>f.remove());
-  quietAcc=ffAcc=ffOut=wake=0;scareAcc=1;
+  quietAcc=ffAcc=ffOut=partyPose=wake=0;scareAcc=1;
   loadRoom();applySeason();renderStars();draw(0);setPaused(true);
 }
 $('newSession').onclick=()=>{
@@ -1184,6 +1721,7 @@ $('simulate').onlostpointercapture=()=>simulate(false);
 document.addEventListener('keyup',e=>{if(e.code==='Space'||e.key==='Enter') simulate(false);});
 window.addEventListener('blur',()=>simulate(false));
 applyLang();
+draw(0);
 </script>
 </body>
 </html>

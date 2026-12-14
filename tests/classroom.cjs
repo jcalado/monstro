@@ -166,6 +166,85 @@ boot(() => {
   assert.equal(score(), 0);
   assert.equal(happy, false);
 });
+// Changing the artwork mid-peek keeps the face, accessories and earned friends.
+boot(() => {
+  $('demo').click();
+  for (let i = 0; i < 6; i++) addFriend();
+  wake = 0.28;
+  draw(0);
+  const cast = [...friends];
+  const select = (id, value) => {
+    $(id).value = value;
+    $(id).dispatchEvent(new Event('input'));
+  };
+  select('seasonSel', 'winter');
+  for (const skin of ['kawaii', 'reader', 'classic', 'plush']) {
+    select('skin', skin);
+    for (const color of ['105', '-100', '0']) {
+      select('color', color);
+      draw(0);
+      assert.equal(document.body.dataset.skin, skin);
+      assert.equal($('monster').dataset.color, color);
+      assert.equal(room.settings.skin, skin);
+      assert.equal(room.settings.color, color);
+      assert.equal(+$('lidR').getAttribute('ry'), 34);
+      assert.equal(+$('lidL').getAttribute('ry'), 0);
+      assert.ok(document.body.classList.contains('s-winter'));
+      assert.deepEqual(friends, cast);
+    }
+  }
+  // The six separate SVGs share the main character's paint and shape definitions.
+  const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const el of document.querySelectorAll('svg [href]')) {
+    const ref = el.getAttribute('href');
+    assert.ok($(ref.slice(1)), ref);
+  }
+});
+
+// A short disturbance can reverse at either peek without leaving the pillow.
+boot(() => {
+  $('demo').click();
+  for (let i = 0; i < 4; i++) addFriend();
+  const openEyes = () =>
+    friends.map(f => f.querySelectorAll('.friendEye:not(.shut)').length);
+  const checkPose = (level, right, left, friendEyes) => {
+    wake = level;
+    draw(0);
+    assert.equal(+$('lidR').getAttribute('ry'), right);
+    assert.equal(+$('lidL').getAttribute('ry'), left);
+    assert.deepEqual(openEyes(), friendEyes);
+    return $('pose').getAttribute('transform');
+  };
+  const asleep = checkPose(0, 0, 0, [0, 0, 0, 0]);
+  assert.equal(checkPose(0.28, 34, 0, [1, 1, 1, 1]), asleep);
+  assert.equal(checkPose(0.32, 34, 0, [1, 1, 1, 2]), asleep);
+  assert.equal(checkPose(0.49, 34, 34, [2, 1, 2, 3]), asleep);
+  wake = 0.7;
+  updateFriends(1);
+  draw(0);
+  assert.equal(friends.length, 4);
+  assert.notEqual($('pose').getAttribute('transform'), asleep);
+  assert.equal(checkPose(0.28, 34, 0, [1, 1, 1, 1]), asleep);
+  checkPose(0, 0, 0, [0, 0, 0, 0]);
+
+  startHappy('done');
+  const frames = count => {
+    for (let i = 0; i < count; i++) loop(lastT + 100);
+  };
+  frames(4);
+  assert.equal($('pose').getAttribute('transform'), asleep);
+  assert.equal(+$('lidR').getAttribute('ry'), 34);
+  assert.equal(+$('lidL').getAttribute('ry'), 0);
+  frames(10);
+  assert.ok($('shaker').classList.contains('dance'));
+  assert.equal(+$('pillow').getAttribute('opacity'), 0);
+  $('sleepBtn').click();
+  frames(12);
+  assert.equal($('pose').getAttribute('transform'), asleep);
+  assert.deepEqual(openEyes(), [0, 0, 0, 0]);
+});
+
 boot(() => {
   track = { muted: true };
   context = { state: 'running' };
