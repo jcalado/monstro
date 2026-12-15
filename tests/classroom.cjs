@@ -180,6 +180,13 @@ boot(() => {
   select('seasonSel', 'winter');
   for (const skin of ['kawaii', 'reader', 'classic', 'plush']) {
     select('skin', skin);
+    for (const view of ['2d', '3d']) {
+      select('view', view);
+      assert.equal(document.body.dataset.view, view);
+      assert.equal(room.settings.view, view);
+      assert.equal(room.settings.skin, skin);
+      assert.deepEqual(friends, cast);
+    }
     for (const color of ['105', '-100', '0']) {
       select('color', color);
       draw(0);
